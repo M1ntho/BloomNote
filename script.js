@@ -1,0 +1,88 @@
+document.getElementById("minimize-btn").addEventListener("click", () => {
+  window.electronAPI.minimizeWindow();
+});
+
+document.getElementById("close-btn").addEventListener("click", () => {
+  window.electronAPI.closeWindow();
+});
+
+const addNoteBtn = document.getElementById("add-note-btn");
+const noteInputArea = document.getElementById("note-input-area");
+const noteInput = document.getElementById("note-input");
+const saveNoteBtn = document.getElementById("save-note-btn");
+const notesContainer = document.getElementById("notes-container");
+
+let editingNoteDiv = null;
+
+addNoteBtn.addEventListener("click", () => {
+  editingNoteDiv = null;
+  noteInputArea.style.display = "block";
+  noteInput.value = "";
+  noteInput.focus();
+});
+
+function createNoteElement(noteText) {
+  const noteDiv = document.createElement("div");
+  noteDiv.className = "note-item";
+  
+  const noteContent = document.createElement("div");
+  noteContent.className = "note-content";
+  noteContent.textContent = noteText;
+  noteContent.addEventListener("click", () => {
+    editingNoteDiv = noteDiv;
+    noteInputArea.style.display = "block";
+    noteInput.value = noteText;
+    noteInput.focus();
+  });
+  
+  const buttonsContainer = document.createElement("div");
+  buttonsContainer.className = "note-buttons";
+  
+  const editBtn = document.createElement("button");
+  editBtn.className = "edit-note-btn";
+  editBtn.textContent = "✎";
+  editBtn.addEventListener("click", () => {
+    editingNoteDiv = noteDiv;
+    noteInputArea.style.display = "block";
+    noteInput.value = noteText;
+    noteInput.focus();
+  });
+  
+  const deleteBtn = document.createElement("button");
+  deleteBtn.className = "delete-note-btn";
+  deleteBtn.textContent = "✕";
+  deleteBtn.addEventListener("click", () => {
+    noteDiv.remove();
+    if (editingNoteDiv === noteDiv) {
+      editingNoteDiv = null;
+      noteInputArea.style.display = "none";
+      noteInput.value = "";
+    }
+  });
+  
+  noteDiv.appendChild(noteContent);
+  buttonsContainer.appendChild(editBtn);
+  buttonsContainer.appendChild(deleteBtn);
+  noteDiv.appendChild(buttonsContainer);
+  return noteDiv;
+}
+
+saveNoteBtn.addEventListener("click", () => {
+  const noteText = noteInput.value.trim();
+  
+  if (noteText === "") {
+    return;
+  }
+  
+  if (editingNoteDiv) {
+    const noteContent = editingNoteDiv.querySelector(".note-content");
+    noteContent.textContent = noteText;
+    editingNoteDiv = null;
+  } else {
+    const noteDiv = createNoteElement(noteText);
+    notesContainer.appendChild(noteDiv);
+  }
+  
+  noteInputArea.style.display = "none";
+  noteInput.value = "";
+});

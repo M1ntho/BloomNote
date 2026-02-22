@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>app name</title>
+    <link rel="stylesheet" href="styles/style.css" />
+  </head>
+
+  <body>
+    <div class="app">
+      <div class="notes-bar">Notas</div>
+      <button id="add-note-btn" class="add-note-btn">AGREGAR NOTA</button>
+      <div id="note-input-area" class="note-input-area" style="display: none;">
+        <textarea id="note-input" class="note-input" placeholder="Escribe tu nota aquí..."></textarea>
+        <button id="save-note-btn" class="save-note-btn">Guardar</button>
+      </div>
+      <div id="notes-container" class="notes-container"></div>
+      <div class="window-controls">
+        <button id="minimize-btn"></button>
+        <button id="close-btn"></button>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
