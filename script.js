@@ -1,3 +1,29 @@
+const themeLink = document.getElementById("theme-link");
+const themeSelect = document.getElementById("theme-select");
+
+const themeOptions = [
+  { name: "green", label: "Verde", href: "styles/style.css" },
+  { name: "pink", label: "Rosa", href: "styles/style-pink.css" },
+  { name: "brown", label: "Marron", href: "styles/style-brown.css" }
+];
+
+function applyTheme(themeName) {
+  const theme = themeOptions.find((item) => item.name === themeName) || themeOptions[0];
+  themeLink.setAttribute("href", theme.href);
+  if (themeSelect) {
+    themeSelect.value = theme.name;
+  }
+  localStorage.setItem("theme", theme.name);
+}
+
+if (themeSelect && themeLink) {
+  const savedTheme = localStorage.getItem("theme") || themeOptions[0].name;
+  applyTheme(savedTheme);
+  themeSelect.addEventListener("change", (event) => {
+    applyTheme(event.target.value);
+  });
+}
+
 document.getElementById("minimize-btn").addEventListener("click", () => {
   window.electronAPI.minimizeWindow();
 });

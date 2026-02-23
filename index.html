@@ -4,11 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>app name</title>
-    <link rel="stylesheet" href="styles/style.css" />
+    <link id="theme-link" rel="stylesheet" href="styles/style.css" />
   </head>
 
   <body>
     <div class="app">
+      <div class="theme-select-container">
+        <label class="theme-select-label" for="theme-select">Estilos:</label>
+        <select id="theme-select" class="theme-select" aria-label="Seleccionar estilo">
+          <option value="green"></option>
+          <option value="pink"></option>
+          <option value="brown"></option>
+        </select>
+      </div>
       <div class="notes-bar">Notas</div>
       <button id="add-note-btn" class="add-note-btn">AGREGAR NOTA</button>
       <div id="note-input-area" class="note-input-area" style="display: none;">
@@ -17,8 +25,8 @@
       </div>
       <div id="notes-container" class="notes-container"></div>
       <div class="window-controls">
-        <button id="minimize-btn"></button>
-        <button id="close-btn"></button>
+        <button type="button" id="minimize-btn" aria-label="Minimize window"></button>
+        <button type="button" id="close-btn" aria-label="Close window"></button>
       </div>
     </div>
 

@@ -5,7 +5,9 @@
   "eslintConfig": {
     "extends": "standard"
   },
-  "name": "electron-tutorial",
+  "name": "notetaking-thingy",
+  "productName": "NoteApp",
+  "author": "Minty",
   "version": "1.0.0",
   "description": "",
   "main": "main.js",
@@ -74,7 +76,7 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs"
+  
 }

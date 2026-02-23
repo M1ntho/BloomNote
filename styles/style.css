@@ -22,6 +22,7 @@ body {
   border-radius: 10px;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .notes-bar {
@@ -37,6 +38,60 @@ body {
   text-align: center;
   border-radius: 10px;
   flex-shrink: 0;
+}
+
+.theme-select-container {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
+
+.theme-select-label {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  font-weight: bold;
+  color: #333;
+}
+
+.theme-select {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  background: #ccd5ae;
+  border: none;
+  border-radius: 8px;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  font-weight: bold;
+  color: transparent;
+  cursor: pointer;
+  transition: background 0.2s;
+  -webkit-app-region: no-drag;
+  appearance: none;
+}
+
+.theme-select:hover {
+  background: #b8c091;
+}
+
+.theme-select option {
+  color: transparent;
+}
+
+.theme-select option[value="green"] {
+  background: #ccd5ae;
+}
+
+.theme-select option[value="pink"] {
+  background: #e7a0b7;
+}
+
+.theme-select option[value="brown"] {
+  background: #d4b08c;
 }
 
 .add-note-btn {

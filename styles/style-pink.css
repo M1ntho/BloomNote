@@ -1,0 +1,33 @@
+@import url("style.css");
+
+body {
+  background: #f2b4c6;
+}
+
+.app {
+  background: #fff5f8;
+  border-color: #e7a0b7;
+}
+
+.notes-bar,
+.add-note-btn,
+.save-note-btn,
+.window-controls button,
+#minimize-btn,
+#close-btn,
+.theme-select {
+  background: #e7a0b7;
+}
+
+.add-note-btn:hover,
+.save-note-btn:hover,
+.window-controls button:hover,
+.theme-select:hover {
+  background: #d98aa3;
+}
+
+.note-input-area,
+.note-input,
+.note-item {
+  border-color: #e7a0b7;
+}
