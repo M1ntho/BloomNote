@@ -31,3 +31,11 @@ body {
 .note-item {
   border-color: #d4b08c;
 }
+
+#minimize-btn {
+  background-image: url("../styles/images/-_simbol_main_brown.png");
+}
+
+#close-btn {
+  background-image: url("../styles/images/x_simbol_main_brown.png");
+}

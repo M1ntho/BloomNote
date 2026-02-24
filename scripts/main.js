@@ -16,7 +16,7 @@ function createWindow() {
     }
   });
 
-  win.loadFile("index.html");
+  win.loadFile(path.join(__dirname, "..", "index.html"));
 
   ipcMain.on("minimize-window", () => {
     win.minimize();

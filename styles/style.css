@@ -72,6 +72,7 @@ body {
   transition: background 0.2s;
   -webkit-app-region: no-drag;
   appearance: none;
+  outline: none;
 }
 
 .theme-select:hover {
@@ -80,6 +81,17 @@ body {
 
 .theme-select option {
   color: transparent;
+  outline: none;
+}
+
+.theme-select option:hover {
+  background: #b8c091 !important;
+}
+
+.theme-select option:checked,
+.theme-select option:focus {
+  box-shadow: none;
+  outline: none;
 }
 
 .theme-select option[value="green"] {
@@ -290,4 +302,5 @@ textarea,
 select {
   cursor: pointer;
   -webkit-app-region: no-drag;
+  outline: none;
 }

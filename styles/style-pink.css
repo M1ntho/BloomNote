@@ -5,7 +5,7 @@ body {
 }
 
 .app {
-  background: #fff5f8;
+  background: #fff3e6;
   border-color: #e7a0b7;
 }
 
@@ -30,4 +30,12 @@ body {
 .note-input,
 .note-item {
   border-color: #e7a0b7;
+}
+
+#minimize-btn {
+  background-image: url("../styles/images/-_simbol_main_pink.png");
+}
+
+#close-btn {
+  background-image: url("../styles/images/x_simbol_main_pink.png");
 }

@@ -17,7 +17,7 @@ function applyTheme(themeName) {
 }
 
 if (themeSelect && themeLink) {
-  const savedTheme = localStorage.getItem("theme") || themeOptions[0].name;
+  const savedTheme = themeOptions[0].name;
   applyTheme(savedTheme);
   themeSelect.addEventListener("change", (event) => {
     applyTheme(event.target.value);
