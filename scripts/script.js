@@ -40,6 +40,29 @@ const notesContainer = document.getElementById("notes-container");
 
 let editingNoteDiv = null;
 
+
+function loadNotes() {
+  const savedNotes = localStorage.getItem("notes");
+  if (savedNotes) {
+    try {
+      const notesArray = JSON.parse(savedNotes);
+      notesArray.forEach(noteText => {
+        const noteDiv = createNoteElement(noteText);
+        notesContainer.appendChild(noteDiv);
+      });
+    } catch (e) {
+      console.error("Error al cargar notas:", e);
+    }
+  }
+}
+
+
+function saveNotes() {
+  const noteElements = notesContainer.querySelectorAll(".note-content");
+  const notesArray = Array.from(noteElements).map(el => el.textContent);
+  localStorage.setItem("notes", JSON.stringify(notesArray));
+}
+
 addNoteBtn.addEventListener("click", () => {
   editingNoteDiv = null;
   noteInputArea.style.display = "block";
@@ -79,6 +102,7 @@ function createNoteElement(noteText) {
   deleteBtn.textContent = "✕";
   deleteBtn.addEventListener("click", () => {
     noteDiv.remove();
+    saveNotes(); // Guardar después de eliminar
     if (editingNoteDiv === noteDiv) {
       editingNoteDiv = null;
       noteInputArea.style.display = "none";
@@ -109,6 +133,10 @@ saveNoteBtn.addEventListener("click", () => {
     notesContainer.appendChild(noteDiv);
   }
   
+  saveNotes(); 
   noteInputArea.style.display = "none";
   noteInput.value = "";
 });
+
+
+loadNotes();
