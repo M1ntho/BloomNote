@@ -246,7 +246,7 @@ body {
 .settings-popup-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 4px;
 }
 
 .settings-option {
@@ -267,6 +267,31 @@ body {
   min-height: 120px;
   padding: 8px;
   margin-bottom: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.popup-view-title {
+  font-family: Inika;
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 4px;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.popup-view-content {
+  font-family: Inika;
+  font-size: 14px;
+  color: #333;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
 }
 
 .note-popup-content {
@@ -284,7 +309,7 @@ body {
   border-radius: 6px;
   resize: vertical;
   outline: none;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .note-popup-buttons {
@@ -297,6 +322,21 @@ body {
   display: none !important;
 }
 
+.title-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.title-header .note-title-input {
+  flex: 1;
+}
+
+.title-header .close-popup-btn {
+  flex-shrink: 0;
+}
+
 .note-title-input {
   width: 100%;
   padding: 4px 8px;
@@ -307,19 +347,12 @@ body {
   border: none;
   outline: none;
   background: transparent;
-  margin-bottom: 4px;
+  margin-bottom: 0px;
 }
 
 .note-title-input::placeholder {
   color: #999;
   font-weight: normal;
-}
-
-.note-separator-line {
-  width: 100%;
-  height: 1px;
-  background: #ccd5ae;
-  margin-bottom: 8px;
 }
 
 .add-note-btn {
@@ -384,23 +417,27 @@ body {
 }
 
 .favorite-note-btn {
-  padding: 6px 12px;
-  background: #ccd5ae;
-  border: none;
+  padding: 8px;
+  background: #fefae0;
+  border: 2px solid #ccd5ae;
   border-radius: 6px;
   font-family: Inika;
   font-size: 16px;
   color: #333;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, border-color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .favorite-note-btn:hover {
-  background: #b8c091;
+  background: #f5f5dc;
 }
 
 .favorite-note-btn.active {
-  background: #b8c091;
+  background: #ccd5ae;
+  border-color: #ccd5ae;
 }
 
 .favorite-note-btn img {

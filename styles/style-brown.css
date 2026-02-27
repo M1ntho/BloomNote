@@ -49,6 +49,20 @@ body {
 }
 
 .favorite-note-item-btn:hover {
+  background: #faf7f3;
+}
+
+.favorite-note-item-btn.active {
+  background: #d4b08c;
+  border-color: #d4b08c;
+}
+
+.favorite-note-item-btn {
+  background: #f5f5f5;
+  border: none;
+}
+
+.favorite-note-item-btn:hover {
   background: #ead8c5;
 }
 
@@ -65,15 +79,17 @@ body {
 }
 
 .favorite-note-btn {
-  background: #d4b08c;
+  background: #fff3e6;
+  border-color: #d4b08c;
 }
 
 .favorite-note-btn:hover {
-  background: #c69a6d;
+  background: #faf7f3;
 }
 
 .favorite-note-btn.active {
   background: #d4b08c;
+  border-color: #d4b08c;
 }
 
 .cancel-note-btn {
@@ -86,4 +102,24 @@ body {
 
 .add-note-btn:hover {
   background: #c69a6d;
+}
+
+.app {
+  border-color: #d4b08c;
+}
+
+.settings-popup-content {
+  border-color: #d4b08c;
+}
+
+.note-popup-content {
+  border-color: #d4b08c;
+}
+
+.note-input {
+  border-color: #d4b08c;
+}
+
+.note-item {
+  border-color: #d4b08c;
 }

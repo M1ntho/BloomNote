@@ -69,12 +69,11 @@
         <!-- Add Note Popup -->
         <div id="add-note-popup" class="settings-popup">
           <div class="settings-popup-content">
-            <div class="settings-popup-header">
-              <div></div>
-              <button id="close-add-note-popup-btn" class="close-popup-btn">&times;</button>
-            </div>
             <div class="settings-popup-body">
-              <input type="text" id="note-title-input" class="note-title-input" placeholder="Título" aria-label="Título de la nota">
+              <div class="title-header">
+                <input type="text" id="note-title-input" class="note-title-input" placeholder="Título" aria-label="Título de la nota">
+                <button id="close-add-note-popup-btn" class="close-popup-btn">&times;</button>
+              </div>
               <div class="note-separator-line"></div>
               <textarea id="add-note-textarea" class="note-popup-content" placeholder="Escribe tu nota aquí..." aria-label="Contenido de la nota"></textarea>
               <div class="note-popup-buttons">

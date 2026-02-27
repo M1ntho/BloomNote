@@ -87,12 +87,26 @@ let isEditMode = false;
 let showingFavoritesOnly = false;
 
 function openNotePopup(noteData, noteDiv) {
-  const displayText = noteData.title ? `${noteData.title}\n\n${noteData.content}` : noteData.content;
-  notePopupView.textContent = displayText;
+  // Limpiar y construir el contenido del popup
+  notePopupView.innerHTML = "";
+  
+  if (noteData.title) {
+    const titleElement = document.createElement("div");
+    titleElement.className = "popup-view-title";
+    titleElement.textContent = noteData.title;
+    notePopupView.appendChild(titleElement);
+    
+    const contentElement = document.createElement("div");
+    contentElement.className = "popup-view-content";
+    contentElement.textContent = noteData.content;
+    notePopupView.appendChild(contentElement);
+  } else {
+    notePopupView.textContent = noteData.content;
+  }
+  
   notePopupTitle.value = noteData.title || "";
   notePopupContent.value = noteData.content;
   currentEditingNoteElement = noteDiv;
-  isEditMode = false;
   
   // Actualizar botón de favorito
   if (noteData.isFavorite) {
@@ -101,15 +115,10 @@ function openNotePopup(noteData, noteDiv) {
     favoritePopupNoteBtn.classList.remove("active");
   }
   
-  // Mostrar modo visualización
-  notePopupView.classList.remove("hidden");
-  notePopupTitle.classList.add("hidden");
-  notePopupSeparator.classList.add("hidden");
-  notePopupContent.classList.add("hidden");
-  editPopupNoteBtn.parentElement.classList.remove("hidden");
-  notePopupEditButtons.classList.add("hidden");
-  
   notePopup.classList.add("active");
+  
+  // Ir directo al modo de edición
+  switchToEditMode();
 }
 
 function switchToEditMode() {
@@ -153,8 +162,9 @@ if (savePopupNoteBtn) {
     const newContent = notePopupContent.value.trim();
     
     if (newContent !== "" && currentEditingNoteElement) {
-      // Actualizar noteData
-      currentEditingNoteElement.noteData = { title: newTitle, content: newContent };
+      // Actualizar noteData preservando isFavorite
+      currentEditingNoteElement.noteData.title = newTitle;
+      currentEditingNoteElement.noteData.content = newContent;
       
       // Reconstruir el contenido visual
       const noteContent = currentEditingNoteElement.querySelector(".note-content");
@@ -207,6 +217,17 @@ if (favoritePopupNoteBtn) {
     if (currentEditingNoteElement) {
       currentEditingNoteElement.noteData.isFavorite = !currentEditingNoteElement.noteData.isFavorite;
       favoritePopupNoteBtn.classList.toggle("active");
+      
+      // Actualizar también el botón en la nota si existe
+      const noteFavoriteBtn = currentEditingNoteElement.querySelector(".favorite-note-item-btn");
+      if (noteFavoriteBtn) {
+        if (currentEditingNoteElement.noteData.isFavorite) {
+          noteFavoriteBtn.classList.add("active");
+        } else {
+          noteFavoriteBtn.classList.remove("active");
+        }
+      }
+      
       saveNotes();
     }
   });
@@ -357,6 +378,16 @@ function createNoteElement(noteData) {
     e.stopPropagation();
     noteData.isFavorite = !noteData.isFavorite;
     favoriteBtn.classList.toggle("active");
+    
+    // Si el popup está abierto con esta nota, actualizar el botón del popup
+    if (currentEditingNoteElement === noteDiv && favoritePopupNoteBtn) {
+      if (noteData.isFavorite) {
+        favoritePopupNoteBtn.classList.add("active");
+      } else {
+        favoritePopupNoteBtn.classList.remove("active");
+      }
+    }
+    
     saveNotes();
   });
   
