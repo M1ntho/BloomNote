@@ -9,27 +9,35 @@ body {
   border-color: #e7a0b7;
 }
 
+.sidebar {
+  background: #e7a0b7;
+}
+
 .notes-bar,
-.add-note-btn,
 .save-note-btn,
+.settings-btn,
 .window-controls button,
 #minimize-btn,
 #close-btn,
 .theme-select {
-  background: #e7a0b7;
+  background-color: #e7a0b7;
 }
 
-.add-note-btn:hover,
 .save-note-btn:hover,
+.settings-btn:hover,
 .window-controls button:hover,
 .theme-select:hover {
-  background: #d98aa3;
+  background-color: #d98aa3;
 }
 
 .note-input-area,
 .note-input,
 .note-item {
   border-color: #e7a0b7;
+}
+
+.note-separator-line {
+  background: #e7a0b7;
 }
 
 #minimize-btn {
@@ -39,3 +47,44 @@ body {
 #close-btn {
   background-image: url("../styles/images/x_simbol_main_pink.png");
 }
+
+.favorite-note-item-btn:hover {
+  background: #f2d4dc;
+}
+
+.favorite-note-item-btn.active {
+  background: #e7a0b7;
+}
+
+.favorites-btn:hover {
+  background: #d98aa3;
+}
+
+.favorites-btn.active {
+  background: #e7a0b7;
+}
+
+.favorite-note-btn {
+  background: #e7a0b7;
+}
+
+.favorite-note-btn:hover {
+  background: #d98aa3;
+}
+
+.favorite-note-btn.active {
+  background: #e7a0b7;
+}
+
+.cancel-note-btn {
+  background: #e7a0b7;
+}
+
+.cancel-note-btn:hover {
+  background: #d98aa3;
+}
+
+.add-note-btn:hover {
+  background: #d98aa3;
+}
+

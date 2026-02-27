@@ -9,21 +9,88 @@
 
   <body>
     <div class="app">
-      <div class="theme-select-container">
-        <label class="theme-select-label" for="theme-select">Estilos:</label>
-        <select id="theme-select" class="theme-select" aria-label="Seleccionar estilo">
-          <option value="green"></option>
-          <option value="pink"></option>
-          <option value="brown"></option>
-        </select>
+      <div class="main-container">
+        <!-- Sidebar izquierda -->
+        <div class="sidebar">
+          <div class="sidebar-top">
+            <div class="notes-bar">Notas</div>
+            <button id="add-note-btn" class="add-note-btn">+</button>
+            <button id="favorites-btn" class="favorites-btn" aria-label="Ver favoritos"><img src="styles/images/bookmark.png" alt="Favoritos"></button>
+          </div>
+          
+          <!-- Settings en la parte inferior -->
+          <div class="sidebar-bottom">
+            <button id="settings-btn" class="settings-btn" aria-label="Settings"></button>
+          </div>
+        </div>
+        
+        <!-- Settings Popup -->
+        <div id="settings-popup" class="settings-popup">
+          <div class="settings-popup-content">
+            <div class="settings-popup-header">
+              <h3>Configuración</h3>
+              <button id="close-popup-btn" class="close-popup-btn">&times;</button>
+            </div>
+            <div class="settings-popup-body">
+              <div class="settings-option">
+                <label class="theme-select-label">Estilos:</label>
+                <div class="theme-options" role="radiogroup" aria-label="Seleccionar estilo">
+                  <button type="button" class="theme-option" data-theme="green" aria-label="Verde"></button>
+                  <button type="button" class="theme-option" data-theme="pink" aria-label="Rosa"></button>
+                  <button type="button" class="theme-option" data-theme="brown" aria-label="Marrón"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="note-popup" class="settings-popup">
+          <div class="settings-popup-content">
+            <div class="settings-popup-header">
+              <button id="favorite-popup-note-btn" class="favorite-note-btn" aria-label="Agregar a favoritos"><img src="styles/images/bookmark.png" alt="Favorito"></button>
+              <button id="close-note-popup-btn" class="close-popup-btn">&times;</button>
+            </div>
+            <div class="settings-popup-body">
+              <div id="note-popup-view" class="note-popup-view"></div>
+              <input type="text" id="note-popup-title" class="note-title-input hidden" placeholder="Título" aria-label="Título de la nota">
+              <div id="note-popup-separator" class="note-separator-line hidden"></div>
+              <textarea id="note-popup-content" class="note-popup-content hidden" aria-label="Contenido de la nota"></textarea>
+              <div class="note-popup-buttons">
+                <button id="edit-popup-note-btn" class="save-note-btn">Editar</button>
+              </div>
+              <div id="note-popup-edit-buttons" class="note-popup-buttons hidden">
+                <button id="cancel-popup-note-btn" class="cancel-note-btn">Cancelar</button>
+                <button id="save-popup-note-btn" class="save-note-btn">Guardar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Note Popup -->
+        <div id="add-note-popup" class="settings-popup">
+          <div class="settings-popup-content">
+            <div class="settings-popup-header">
+              <div></div>
+              <button id="close-add-note-popup-btn" class="close-popup-btn">&times;</button>
+            </div>
+            <div class="settings-popup-body">
+              <input type="text" id="note-title-input" class="note-title-input" placeholder="Título" aria-label="Título de la nota">
+              <div class="note-separator-line"></div>
+              <textarea id="add-note-textarea" class="note-popup-content" placeholder="Escribe tu nota aquí..." aria-label="Contenido de la nota"></textarea>
+              <div class="note-popup-buttons">
+                <button id="cancel-add-note-btn" class="cancel-note-btn">Cancelar</button>
+                <button id="save-add-note-btn" class="save-note-btn">Guardar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Contenido principal -->
+        <div class="main-content">
+          <div id="notes-container" class="notes-container"></div>
+        </div>
       </div>
-      <div class="notes-bar">Notas</div>
-      <button id="add-note-btn" class="add-note-btn">AGREGAR NOTA</button>
-      <div id="note-input-area" class="note-input-area" style="display: none;">
-        <textarea id="note-input" class="note-input" placeholder="Escribe tu nota aquí..."></textarea>
-        <button id="save-note-btn" class="save-note-btn">Guardar</button>
-      </div>
-      <div id="notes-container" class="notes-container"></div>
+      
       <div class="window-controls">
         <button type="button" id="minimize-btn" aria-label="Minimize window"></button>
         <button type="button" id="close-btn" aria-label="Close window"></button>

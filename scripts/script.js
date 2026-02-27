@@ -1,5 +1,5 @@
 const themeLink = document.getElementById("theme-link");
-const themeSelect = document.getElementById("theme-select");
+const themeButtons = document.querySelectorAll(".theme-option");
 
 const themeOptions = [
   { name: "green", label: "Verde", href: "styles/style.css" },
@@ -10,17 +10,24 @@ const themeOptions = [
 function applyTheme(themeName) {
   const theme = themeOptions.find((item) => item.name === themeName) || themeOptions[0];
   themeLink.setAttribute("href", theme.href);
-  if (themeSelect) {
-    themeSelect.value = theme.name;
-  }
+
+  themeButtons.forEach((button) => {
+    const isActive = button.dataset.theme === theme.name;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+
   localStorage.setItem("theme", theme.name);
 }
 
-if (themeSelect && themeLink) {
-  const savedTheme = themeOptions[0].name;
+if (themeLink) {
+  const savedTheme = localStorage.getItem("theme") || themeOptions[0].name;
   applyTheme(savedTheme);
-  themeSelect.addEventListener("change", (event) => {
-    applyTheme(event.target.value);
+
+  themeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      applyTheme(button.dataset.theme);
+    });
   });
 }
 
@@ -32,22 +39,246 @@ document.getElementById("close-btn").addEventListener("click", () => {
   window.electronAPI.closeWindow();
 });
 
+// Settings popup handlers
+const settingsBtn = document.getElementById("settings-btn");
+const settingsPopup = document.getElementById("settings-popup");
+const closePopupBtn = document.getElementById("close-popup-btn");
+
+settingsBtn.addEventListener("click", () => {
+  settingsPopup.classList.add("active");
+});
+
+closePopupBtn.addEventListener("click", () => {
+  settingsPopup.classList.remove("active");
+});
+
+settingsPopup.addEventListener("click", (event) => {
+  if (event.target === settingsPopup) {
+    settingsPopup.classList.remove("active");
+  }
+});
+
 const addNoteBtn = document.getElementById("add-note-btn");
-const noteInputArea = document.getElementById("note-input-area");
-const noteInput = document.getElementById("note-input");
-const saveNoteBtn = document.getElementById("save-note-btn");
+const favoritesBtn = document.getElementById("favorites-btn");
 const notesContainer = document.getElementById("notes-container");
+const notePopup = document.getElementById("note-popup");
+const notePopupView = document.getElementById("note-popup-view");
+const favoritePopupNoteBtn = document.getElementById("favorite-popup-note-btn");
+const notePopupTitle = document.getElementById("note-popup-title");
+const notePopupSeparator = document.getElementById("note-popup-separator");
+const notePopupContent = document.getElementById("note-popup-content");
+const closeNotePopupBtn = document.getElementById("close-note-popup-btn");
+const editPopupNoteBtn = document.getElementById("edit-popup-note-btn");
+const savePopupNoteBtn = document.getElementById("save-popup-note-btn");
+const cancelPopupNoteBtn = document.getElementById("cancel-popup-note-btn");
+const notePopupEditButtons = document.getElementById("note-popup-edit-buttons");
+
+// Add note popup elements
+const addNotePopup = document.getElementById("add-note-popup");
+const closeAddNotePopupBtn = document.getElementById("close-add-note-popup-btn");
+const noteTitleInput = document.getElementById("note-title-input");
+const addNoteTextarea = document.getElementById("add-note-textarea");
+const saveAddNoteBtn = document.getElementById("save-add-note-btn");
+const cancelAddNoteBtn = document.getElementById("cancel-add-note-btn");
 
 let editingNoteDiv = null;
+let currentEditingNoteElement = null;
+let isEditMode = false;
+let showingFavoritesOnly = false;
 
+function openNotePopup(noteData, noteDiv) {
+  const displayText = noteData.title ? `${noteData.title}\n\n${noteData.content}` : noteData.content;
+  notePopupView.textContent = displayText;
+  notePopupTitle.value = noteData.title || "";
+  notePopupContent.value = noteData.content;
+  currentEditingNoteElement = noteDiv;
+  isEditMode = false;
+  
+  // Actualizar botón de favorito
+  if (noteData.isFavorite) {
+    favoritePopupNoteBtn.classList.add("active");
+  } else {
+    favoritePopupNoteBtn.classList.remove("active");
+  }
+  
+  // Mostrar modo visualización
+  notePopupView.classList.remove("hidden");
+  notePopupTitle.classList.add("hidden");
+  notePopupSeparator.classList.add("hidden");
+  notePopupContent.classList.add("hidden");
+  editPopupNoteBtn.parentElement.classList.remove("hidden");
+  notePopupEditButtons.classList.add("hidden");
+  
+  notePopup.classList.add("active");
+}
+
+function switchToEditMode() {
+  isEditMode = true;
+  notePopupView.classList.add("hidden");
+  notePopupTitle.classList.remove("hidden");
+  notePopupSeparator.classList.remove("hidden");
+  notePopupContent.classList.remove("hidden");
+  editPopupNoteBtn.parentElement.classList.add("hidden");
+  notePopupEditButtons.classList.remove("hidden");
+  notePopupTitle.focus();
+}
+
+if (closeNotePopupBtn) {
+  closeNotePopupBtn.addEventListener("click", () => {
+    notePopup.classList.remove("active");
+    currentEditingNoteElement = null;
+    isEditMode = false;
+  });
+}
+
+if (notePopup) {
+  notePopup.addEventListener("click", (event) => {
+    if (event.target === notePopup) {
+      notePopup.classList.remove("active");
+      currentEditingNoteElement = null;
+      isEditMode = false;
+    }
+  });
+}
+
+if (editPopupNoteBtn) {
+  editPopupNoteBtn.addEventListener("click", () => {
+    switchToEditMode();
+  });
+}
+
+if (savePopupNoteBtn) {
+  savePopupNoteBtn.addEventListener("click", () => {
+    const newTitle = notePopupTitle.value.trim();
+    const newContent = notePopupContent.value.trim();
+    
+    if (newContent !== "" && currentEditingNoteElement) {
+      // Actualizar noteData
+      currentEditingNoteElement.noteData = { title: newTitle, content: newContent };
+      
+      // Reconstruir el contenido visual
+      const noteContent = currentEditingNoteElement.querySelector(".note-content");
+      noteContent.innerHTML = "";
+      
+      if (newTitle) {
+        const titleElement = document.createElement("div");
+        titleElement.className = "note-title";
+        titleElement.textContent = newTitle;
+        noteContent.appendChild(titleElement);
+        
+        const contentElement = document.createElement("div");
+        contentElement.className = "note-text";
+        contentElement.textContent = newContent;
+        noteContent.appendChild(contentElement);
+      } else {
+        noteContent.textContent = newContent;
+      }
+      
+      saveNotes();
+    }
+    notePopup.classList.remove("active");
+    currentEditingNoteElement = null;
+    isEditMode = false;
+  });
+}
+
+if (cancelPopupNoteBtn) {
+  cancelPopupNoteBtn.addEventListener("click", () => {
+    // Volver a modo visualización
+    const noteData = currentEditingNoteElement.noteData;
+    const originalText = noteData.title ? `${noteData.title}\n\n${noteData.content}` : noteData.content;
+    notePopupView.textContent = originalText;
+    notePopupTitle.value = noteData.title || "";
+    notePopupContent.value = noteData.content;
+    
+    notePopupView.classList.remove("hidden");
+    notePopupTitle.classList.add("hidden");
+    notePopupSeparator.classList.add("hidden");
+    notePopupContent.classList.add("hidden");
+    editPopupNoteBtn.parentElement.classList.remove("hidden");
+    notePopupEditButtons.classList.add("hidden");
+    isEditMode = false;
+  });
+}
+
+// Favorite button in popup
+if (favoritePopupNoteBtn) {
+  favoritePopupNoteBtn.addEventListener("click", () => {
+    if (currentEditingNoteElement) {
+      currentEditingNoteElement.noteData.isFavorite = !currentEditingNoteElement.noteData.isFavorite;
+      favoritePopupNoteBtn.classList.toggle("active");
+      saveNotes();
+    }
+  });
+}
+
+// Favorites button in sidebar
+if (favoritesBtn) {
+  favoritesBtn.addEventListener("click", () => {
+    showingFavoritesOnly = !showingFavoritesOnly;
+    filterNotes();
+    favoritesBtn.classList.toggle("active");
+  });
+}
+
+// Add note popup handlers
+if (closeAddNotePopupBtn) {
+  closeAddNotePopupBtn.addEventListener("click", () => {
+    addNotePopup.classList.remove("active");
+    noteTitleInput.value = "";
+    addNoteTextarea.value = "";
+  });
+}
+
+if (addNotePopup) {
+  addNotePopup.addEventListener("click", (event) => {
+    if (event.target === addNotePopup) {
+      addNotePopup.classList.remove("active");
+      noteTitleInput.value = "";
+      addNoteTextarea.value = "";
+    }
+  });
+}
+
+if (cancelAddNoteBtn) {
+  cancelAddNoteBtn.addEventListener("click", () => {
+    addNotePopup.classList.remove("active");
+    noteTitleInput.value = "";
+    addNoteTextarea.value = "";
+  });
+}
+
+if (saveAddNoteBtn) {
+  saveAddNoteBtn.addEventListener("click", () => {
+    const title = noteTitleInput.value.trim();
+    const content = addNoteTextarea.value.trim();
+    
+    if (content === "") {
+      return;
+    }
+    
+    const noteData = { title, content, isFavorite: false };
+    const noteDiv = createNoteElement(noteData);
+    notesContainer.appendChild(noteDiv);
+    notesContainer.style.display = "block";
+    noteDiv.scrollIntoView({ block: "start", behavior: "smooth" });
+    
+    saveNotes();
+    addNotePopup.classList.remove("active");
+    noteTitleInput.value = "";
+    addNoteTextarea.value = "";
+  });
+}
 
 function loadNotes() {
   const savedNotes = localStorage.getItem("notes");
   if (savedNotes) {
     try {
       const notesArray = JSON.parse(savedNotes);
-      notesArray.forEach(noteText => {
-        const noteDiv = createNoteElement(noteText);
+      notesArray.forEach(noteData => {
+        // Manejar tanto formato antiguo (string) como nuevo (objeto)
+        const data = typeof noteData === "string" ? { title: "", content: noteData, isFavorite: false } : { ...noteData, isFavorite: noteData.isFavorite || false };
+        const noteDiv = createNoteElement(data);
         notesContainer.appendChild(noteDiv);
       });
     } catch (e) {
@@ -56,45 +287,77 @@ function loadNotes() {
   }
 }
 
+function filterNotes() {
+  const noteElements = notesContainer.querySelectorAll(".note-item");
+  
+  noteElements.forEach(noteElement => {
+    if (showingFavoritesOnly) {
+      if (noteElement.noteData.isFavorite) {
+        noteElement.style.display = "";
+      } else {
+        noteElement.style.display = "none";
+      }
+    } else {
+      noteElement.style.display = "";
+    }
+  });
+}
+
 
 function saveNotes() {
-  const noteElements = notesContainer.querySelectorAll(".note-content");
-  const notesArray = Array.from(noteElements).map(el => el.textContent);
+  const noteElements = notesContainer.querySelectorAll(".note-item");
+  const notesArray = Array.from(noteElements).map(el => el.noteData);
   localStorage.setItem("notes", JSON.stringify(notesArray));
 }
 
 addNoteBtn.addEventListener("click", () => {
-  editingNoteDiv = null;
-  noteInputArea.style.display = "block";
-  noteInput.value = "";
-  noteInput.focus();
+  addNotePopup.classList.add("active");
+  noteTitleInput.focus();
 });
 
-function createNoteElement(noteText) {
+function createNoteElement(noteData) {
   const noteDiv = document.createElement("div");
   noteDiv.className = "note-item";
+  noteDiv.noteData = noteData;
   
   const noteContent = document.createElement("div");
   noteContent.className = "note-content";
-  noteContent.textContent = noteText;
+  
+  if (noteData.title) {
+    const titleElement = document.createElement("div");
+    titleElement.className = "note-title";
+    titleElement.textContent = noteData.title;
+    noteContent.appendChild(titleElement);
+    
+    const contentElement = document.createElement("div");
+    contentElement.className = "note-text";
+    contentElement.textContent = noteData.content;
+    noteContent.appendChild(contentElement);
+  } else {
+    noteContent.textContent = noteData.content;
+  }
+  
   noteContent.addEventListener("click", () => {
-    editingNoteDiv = noteDiv;
-    noteInputArea.style.display = "block";
-    noteInput.value = noteText;
-    noteInput.focus();
+    openNotePopup(noteData, noteDiv);
   });
   
   const buttonsContainer = document.createElement("div");
   buttonsContainer.className = "note-buttons";
   
-  const editBtn = document.createElement("button");
-  editBtn.className = "edit-note-btn";
-  editBtn.textContent = "✎";
-  editBtn.addEventListener("click", () => {
-    editingNoteDiv = noteDiv;
-    noteInputArea.style.display = "block";
-    noteInput.value = noteText;
-    noteInput.focus();
+  const favoriteBtn = document.createElement("button");
+  favoriteBtn.className = "favorite-note-item-btn";
+  if (noteData.isFavorite) {
+    favoriteBtn.classList.add("active");
+  }
+  const favoriteImg = document.createElement("img");
+  favoriteImg.src = "styles/images/bookmark.png";
+  favoriteImg.alt = "Favorito";
+  favoriteBtn.appendChild(favoriteImg);
+  favoriteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    noteData.isFavorite = !noteData.isFavorite;
+    favoriteBtn.classList.toggle("active");
+    saveNotes();
   });
   
   const deleteBtn = document.createElement("button");
@@ -102,41 +365,14 @@ function createNoteElement(noteText) {
   deleteBtn.textContent = "✕";
   deleteBtn.addEventListener("click", () => {
     noteDiv.remove();
-    saveNotes(); // Guardar después de eliminar
-    if (editingNoteDiv === noteDiv) {
-      editingNoteDiv = null;
-      noteInputArea.style.display = "none";
-      noteInput.value = "";
-    }
+    saveNotes();
   });
   
   noteDiv.appendChild(noteContent);
-  buttonsContainer.appendChild(editBtn);
+  buttonsContainer.appendChild(favoriteBtn);
   buttonsContainer.appendChild(deleteBtn);
   noteDiv.appendChild(buttonsContainer);
   return noteDiv;
 }
-
-saveNoteBtn.addEventListener("click", () => {
-  const noteText = noteInput.value.trim();
-  
-  if (noteText === "") {
-    return;
-  }
-  
-  if (editingNoteDiv) {
-    const noteContent = editingNoteDiv.querySelector(".note-content");
-    noteContent.textContent = noteText;
-    editingNoteDiv = null;
-  } else {
-    const noteDiv = createNoteElement(noteText);
-    notesContainer.appendChild(noteDiv);
-  }
-  
-  saveNotes(); 
-  noteInputArea.style.display = "none";
-  noteInput.value = "";
-});
-
 
 loadNotes();
