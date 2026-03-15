@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>app name</title>
-    <link id="theme-link" rel="stylesheet" href="styles/style.css" />
+    <link id="theme-link" rel="stylesheet" href="styles/css/style.css" />
   </head>
 
   <body>
@@ -12,49 +12,66 @@
       <div class="main-container">
         <!-- Sidebar izquierda -->
         <div class="sidebar">
-          <div class="sidebar-top">
-            <div class="notes-bar">Notas</div>
-            <button id="add-note-btn" class="add-note-btn">+</button>
-            <button id="favorites-btn" class="favorites-btn" aria-label="Ver favoritos"><img src="styles/images/bookmark.png" alt="Favoritos"></button>
+          <div class="sidebar-header">
+            <div class="notes-bar">MindBloom</div>
           </div>
-          
-          <!-- Settings en la parte inferior -->
+          <div class="sidebar-top">
+            <button id="add-space-btn" class="add-space-btn" aria-label="Añadir espacio">+</button>
+            <div id="spaces-list" class="spaces-list"></div>
+          </div>
           <div class="sidebar-bottom">
-            <button id="settings-btn" class="settings-btn" aria-label="Settings"></button>
+            <button type="button" id="settings-btn" class="settings-btn" aria-label="Configuración"></button>
           </div>
         </div>
-        
-        <!-- Settings Popup -->
-        <div id="settings-popup" class="settings-popup">
-          <div class="settings-popup-content">
-            <div class="settings-popup-header">
-              <h3>Configuración</h3>
-              <button id="close-popup-btn" class="close-popup-btn">&times;</button>
-            </div>
-            <div class="settings-popup-body">
-              <div class="settings-option">
-                <label class="theme-select-label">Estilos:</label>
-                <div class="theme-options" role="radiogroup" aria-label="Seleccionar estilo">
-                  <button type="button" class="theme-option" data-theme="green" aria-label="Verde"></button>
-                  <button type="button" class="theme-option" data-theme="pink" aria-label="Rosa"></button>
-                  <button type="button" class="theme-option" data-theme="brown" aria-label="Marrón"></button>
-                </div>
-              </div>
-            </div>
+
+        <!-- Panel de configuración -->
+        <div id="app-settings-panel" class="app-settings-panel hidden" role="dialog" aria-label="Configuración">
+          <div class="app-settings-row">
+            <span class="app-settings-label">Modo oscuro</span>
+            <label class="dark-mode-toggle" for="dark-mode-toggle" aria-label="Activar o desactivar modo oscuro">
+              <input type="checkbox" id="dark-mode-toggle" aria-label="Modo oscuro">
+              <span class="dark-mode-toggle-track" aria-hidden="true"></span>
+            </label>
           </div>
         </div>
 
         <div id="note-popup" class="settings-popup">
           <div class="settings-popup-content">
             <div class="settings-popup-header">
-              <button id="favorite-popup-note-btn" class="favorite-note-btn" aria-label="Agregar a favoritos"><img src="styles/images/bookmark.png" alt="Favorito"></button>
+              <div class="popup-left-buttons">
+                <button id="delete-popup-note-btn" class="delete-popup-note-btn" aria-label="Eliminar nota"><img src="styles/images/delete.png" alt="Eliminar"></button>
+                <button id="favorite-popup-note-btn" class="favorite-note-btn" aria-label="Agregar a favoritos"><img src="styles/images/bookmark.png" alt="Favorito"></button>
+              </div>
               <button id="close-note-popup-btn" class="close-popup-btn">&times;</button>
             </div>
             <div class="settings-popup-body">
               <div id="note-popup-view" class="note-popup-view"></div>
               <input type="text" id="note-popup-title" class="note-title-input hidden" placeholder="Título" aria-label="Título de la nota">
               <div id="note-popup-separator" class="note-separator-line hidden"></div>
-              <textarea id="note-popup-content" class="note-popup-content hidden" aria-label="Contenido de la nota"></textarea>
+              <div id="note-popup-format-toolbar" class="format-toolbar hidden">
+                <button type="button" class="format-btn" data-command="bold" title="Negrita"><b>B</b></button>
+                <button type="button" class="format-btn" data-command="italic" title="Cursiva"><i>I</i></button>
+                <button type="button" class="format-btn" data-command="underline" title="Subrayado"><u>U</u></button>
+                <button type="button" class="format-btn" data-command="strikeThrough" title="Tachado"><s>S</s></button>
+                <button type="button" class="format-btn" data-command="insertUnorderedList" title="Viñeta">&#8226;</button>
+                <div class="toolbar-spacer"></div>
+                <select class="font-family-select format-select" title="Tipo de letra">
+                  <option value="Inika">Inika</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="'Courier New'">Courier New</option>
+                  <option value="Verdana">Verdana</option>
+                </select>
+                <select class="font-size-select format-select" title="Tamaño">
+                  <option value="10px">10</option>
+                  <option value="12px">12</option>
+                  <option value="14px" selected>14</option>
+                  <option value="16px">16</option>
+                  <option value="18px">18</option>
+                  <option value="22px">22</option>
+                </select>
+              </div>
+              <div id="note-popup-content" class="note-popup-content hidden" contenteditable="true" aria-label="Contenido de la nota"></div>
               <div class="note-popup-buttons">
                 <button id="edit-popup-note-btn" class="save-note-btn">Editar</button>
               </div>
@@ -75,7 +92,30 @@
                 <button id="close-add-note-popup-btn" class="close-popup-btn">&times;</button>
               </div>
               <div class="note-separator-line"></div>
-              <textarea id="add-note-textarea" class="note-popup-content" placeholder="Escribe tu nota aquí..." aria-label="Contenido de la nota"></textarea>
+              <div class="format-toolbar" id="add-note-format-toolbar">
+                <button type="button" class="format-btn" data-command="bold" title="Negrita"><b>B</b></button>
+                <button type="button" class="format-btn" data-command="italic" title="Cursiva"><i>I</i></button>
+                <button type="button" class="format-btn" data-command="underline" title="Subrayado"><u>U</u></button>
+                <button type="button" class="format-btn" data-command="strikeThrough" title="Tachado"><s>S</s></button>
+                <button type="button" class="format-btn" data-command="insertUnorderedList" title="Viñeta">&#8226;</button>
+                <div class="toolbar-spacer"></div>
+                <select class="font-family-select format-select" title="Tipo de letra">
+                  <option value="Inika">Inika</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="'Courier New'">Courier New</option>
+                  <option value="Verdana">Verdana</option>
+                </select>
+                <select class="font-size-select format-select" title="Tamaño">
+                  <option value="10px">10</option>
+                  <option value="12px">12</option>
+                  <option value="14px" selected>14</option>
+                  <option value="16px">16</option>
+                  <option value="18px">18</option>
+                  <option value="22px">22</option>
+                </select>
+              </div>
+              <div id="add-note-textarea" class="note-popup-content format-editor" contenteditable="true" data-placeholder="Escribe tu nota aquí..." aria-label="Contenido de la nota"></div>
               <div class="note-popup-buttons">
                 <button id="cancel-add-note-btn" class="cancel-note-btn">Cancelar</button>
                 <button id="save-add-note-btn" class="save-note-btn">Guardar</button>
@@ -86,7 +126,47 @@
         
         <!-- Contenido principal -->
         <div class="main-content">
-          <div id="notes-container" class="notes-container"></div>
+          <div id="empty-space-state" class="empty-space-state hidden">
+            <p class="empty-space-title">No hay espacios creados</p>
+            <p class="empty-space-copy">Crea un espacio para empezar a trabajar en un lienzo nuevo.</p>
+            <button id="empty-add-space-btn" class="add-note-btn" aria-label="Crear espacio">
+              <span class="add-note-icon">+</span>
+              <span class="add-note-label">crear espacio</span>
+            </button>
+          </div>
+          <div id="canvas-viewport" class="canvas-viewport hidden" aria-label="Lienzo principal">
+            <div id="workspace-canvas" class="workspace-canvas">
+              <div class="canvas-grid"></div>
+              <div id="canvas-images-container" class="canvas-images-container"></div>
+              <div id="notes-container" class="notes-container"></div>
+              <div id="canvas-resize-handle" class="canvas-resize-handle" aria-label="Redimensionar lienzo" title="Arrastra para redimensionar"></div>
+            </div>
+          </div>
+          <div id="main-content-footer" class="main-content-footer hidden">
+            <button id="add-note-btn" class="add-note-btn" aria-label="Añadir nota">
+              <span class="add-note-icon">+</span>
+              <span class="add-note-label">añadir nota</span>
+            </button>
+            <button id="add-image-btn" class="add-image-btn" aria-label="Añadir imagen">
+              <img class="add-image-icon" src="styles/images/Paperclip.png" alt="" aria-hidden="true">
+            </button>
+            <input id="canvas-image-input" class="hidden" type="file" accept="image/*" title="Seleccionar imagen para el lienzo" aria-label="Seleccionar imagen para el lienzo" />
+          </div>
+          <button id="canvas-trash-btn" class="canvas-trash-btn hidden" aria-label="Eliminar al arrastrar">
+            <img src="styles/images/delete.png" alt="" aria-hidden="true">
+          </button>
+          <button id="canvas-theme-btn" class="canvas-theme-btn hidden" aria-label="Cambiar tema del espacio">
+            <span class="theme-brush-icon" aria-hidden="true">🖌</span>
+          </button>
+          <div id="canvas-theme-panel" class="canvas-theme-panel hidden" role="dialog" aria-label="Seleccionar tema del espacio">
+            <div class="theme-options" role="radiogroup" aria-label="Seleccionar estilo del espacio">
+              <button type="button" class="theme-option" data-theme="green" aria-label="Verde"></button>
+              <button type="button" class="theme-option" data-theme="blue" aria-label="Azul"></button>
+              <button type="button" class="theme-option" data-theme="pink" aria-label="Rosa"></button>
+              <button type="button" class="theme-option" data-theme="brown" aria-label="Marrón"></button>
+              <button type="button" class="theme-option" data-theme="purple" aria-label="Morado"></button>
+            </div>
+          </div>
         </div>
       </div>
       

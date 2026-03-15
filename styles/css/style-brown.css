@@ -1,0 +1,301 @@
+@import url("style.css");
+
+body {
+  background: #c7a17a;
+}
+
+.app {
+  background: #fff3e6;
+  border-color: #d4b08c;
+}
+
+.sidebar {
+  background: #d4b08c;
+}
+
+.notes-bar,
+.save-note-btn,
+.settings-btn,
+.window-controls button,
+#minimize-btn,
+#close-btn,
+.theme-select {
+  background-color: #d4b08c;
+}
+
+.save-note-btn:hover,
+.settings-btn:hover,
+.window-controls button:hover,
+.theme-select:hover {
+  background-color: #c69a6d;
+}
+
+.note-input-area,
+.note-input,
+.note-item {
+  border-color: #d4b08c;
+}
+
+.add-image-btn {
+  border-color: #000;
+  background: #fff;
+}
+
+.add-image-btn:hover {
+  background: #d4b08c;
+}
+
+.canvas-image-item {
+  border-color: #d4b08c;
+  box-shadow: 0 8px 18px rgba(136, 100, 69, 0.16);
+}
+
+.canvas-viewport {
+  border-color: #e1c7aa;
+}
+
+.workspace-canvas {
+  box-shadow: 0 0 0 1px #eadac8;
+}
+
+.canvas-grid {
+  background-image:
+    linear-gradient(to right, rgba(212, 176, 140, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 176, 140, 0.22) 1px, transparent 1px);
+}
+
+.canvas-resize-handle {
+  border-color: #b8895a;
+  background: repeating-linear-gradient(
+    -45deg,
+    #d4b08c,
+    #d4b08c 3px,
+    #faf2e8 3px,
+    #faf2e8 6px
+  );
+}
+
+.add-space-btn,
+.space-list-item {
+  border-color: #b8895a;
+}
+
+.space-list-item {
+  background: #fff3e6;
+}
+
+.space-list-item:hover {
+  background: #efdfcd;
+}
+
+.space-list-item.active {
+  background: #d4b08c;
+  border-color: #b8895a;
+  box-shadow: 0 0 0 2px #b8895a;
+}
+
+.canvas-trash-btn {
+  background: #e8c39f;
+  color: #5e3f27;
+  box-shadow: 0 8px 18px rgba(94, 63, 39, 0.24);
+}
+
+.canvas-trash-btn:hover {
+  box-shadow: 0 12px 22px rgba(94, 63, 39, 0.3);
+}
+
+.canvas-trash-btn.active-drop {
+  background: #f5d8bb;
+}
+
+.space-delete-btn {
+  background: #fff3e6;
+}
+
+.space-delete-btn:hover {
+  background: #c69a6d;
+}
+
+.empty-space-state {
+  border-color: #d4b08c;
+  background: #fbf4ea;
+}
+
+.empty-space-title {
+  color: #69492f;
+}
+
+.empty-space-copy {
+  color: #8a6445;
+}
+
+.note-edit-controls {
+  border-color: #d4b08c;
+  background: #f5ece0;
+}
+
+.note-edit-controls .format-select {
+  border-color: #d4b08c;
+}
+
+.note-separator-line {
+  background: #d4b08c;
+}
+
+#minimize-btn {
+  background-image: url("../images/-_simbol_main_brown.png");
+}
+
+#close-btn {
+  background-image: url("../images/x_simbol_main_brown.png");
+}
+
+.favorite-note-item-btn:hover {
+  background: #faf7f3;
+}
+
+.favorite-note-item-btn.active {
+  background: #d4b08c;
+  border-color: #d4b08c;
+}
+
+.favorite-note-item-btn {
+  background: #f5f5f5;
+  border: none;
+}
+
+.favorite-note-item-btn:hover {
+  background: #ead8c5;
+}
+
+.favorite-note-item-btn.active {
+  background: #d4b08c;
+}
+
+.favorites-btn:hover {
+  background: #c69a6d;
+}
+
+.favorites-btn.active {
+  background: #d4b08c;
+}
+
+.favorite-note-btn {
+  background: #fff3e6;
+  border-color: #d4b08c;
+}
+
+.favorite-note-btn:hover {
+  background: #faf7f3;
+}
+
+.favorite-note-btn.active {
+  background: #d4b08c;
+  border-color: #d4b08c;
+}
+
+.cancel-note-btn {
+  background: #d4b08c;
+}
+
+.cancel-note-btn:hover {
+  background: #c69a6d;
+}
+
+.add-note-btn {
+  background: #d4b08c;
+  border-color: #b8895a;
+  color: #5e3f27;
+}
+
+.add-note-btn:hover {
+  background: #c69a6d;
+}
+
+.app {
+  border-color: #d4b08c;
+}
+
+.settings-popup-content {
+  border-color: #d4b08c;
+}
+
+.note-popup-content {
+  border-color: #d4b08c;
+}
+
+.format-toolbar {
+  background: #f5ece0;
+  border-color: #d4b08c;
+}
+
+.format-btn:hover {
+  background: #e8d5b8;
+  border-color: #d4b08c;
+}
+
+.format-btn.active {
+  background: #d4b08c;
+  border-color: #b8895a;
+}
+
+.format-select:hover {
+  background: #e8d5b8;
+  border-color: #d4b08c;
+}
+
+.format-select:focus {
+  border-color: #b8895a;
+  background: #f5ece0;
+}
+
+.settings-select {
+  background: #fff3e6;
+  border-color: #d4b08c;
+}
+
+.settings-select:hover,
+.settings-select:focus {
+  border-color: #b8895a;
+}
+
+.note-input {
+  border-color: #d4b08c;
+}
+
+.note-item {
+  border-color: #d4b08c;
+}
+
+.space-delete-btn {
+  border-color: #b8895a;
+}
+
+.favorites-btn {
+  background: #fff3e6;
+  border-color: #b8895a;
+}
+
+.note-inline-title-input,
+.note-inline-content-editor {
+  border-color: #d4b08c;
+}
+
+.dark-mode-toggle-track {
+  background: #e8caa8;
+  border: 1px solid #b8895a;
+}
+
+.dark-mode-toggle input:checked + .dark-mode-toggle-track {
+  background: #9e6b3a;
+  border: 1px solid #7a4f28;
+}
+
+.dark-mode-toggle-track::after {
+  background: #fff3e6;
+}
+
+.note-edit-controls {
+  border-color: #d4b08c;
+  background: #f5ece0;
+}

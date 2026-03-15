@@ -3,13 +3,16 @@ const path = require("path");
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 500,
-    height: 430,
-    resizable: false,
-    maximizable: false,
+    width: 1800,
+    height: 1000,
+    minWidth: 500,
+    minHeight: 430,
+    resizable: true,
+    maximizable: true,
     fullscreenable: false,
     frame: false, 
-    transparent: true,
+    thickFrame: true,
+    transparent: false,
     webPreferences: {
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js")
