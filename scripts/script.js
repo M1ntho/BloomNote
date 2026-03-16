@@ -93,11 +93,18 @@ document.getElementById("close-btn").addEventListener("click", () => {
 
 const addNoteBtn = document.getElementById("add-note-btn");
 const addImageBtn = document.getElementById("add-image-btn");
+const addShapeBtn = document.getElementById("add-shape-btn");
 const canvasImageInput = document.getElementById("canvas-image-input");
+const shapePickerPanel = document.getElementById("shape-picker-panel");
+const shapePickerSearchInput = document.getElementById("shape-picker-search-input");
+const shapePickerGroups = document.querySelectorAll(".shape-picker-group");
+const shapePickerEmpty = document.getElementById("shape-picker-empty");
+const shapeOptions = document.querySelectorAll(".shape-option");
 const addSpaceBtn = document.getElementById("add-space-btn");
 const spacesList = document.getElementById("spaces-list");
 const notesContainer = document.getElementById("notes-container");
 const canvasImagesContainer = document.getElementById("canvas-images-container");
+const canvasShapesContainer = document.getElementById("canvas-shapes-container");
 const notePopup = document.getElementById("note-popup");
 const notePopupView = document.getElementById("note-popup-view");
 const favoritePopupNoteBtn = document.getElementById("favorite-popup-note-btn");
@@ -122,15 +129,110 @@ const notePopupFormatToolbar = document.getElementById("note-popup-format-toolba
 const canvasViewport = document.getElementById("canvas-viewport");
 const workspaceCanvas = document.getElementById("workspace-canvas");
 const canvasResizeHandle = document.getElementById("canvas-resize-handle");
-const canvasTrashBtn = document.getElementById("canvas-trash-btn");
 const canvasThemeBtn = document.getElementById("canvas-theme-btn");
 const canvasThemePanel = document.getElementById("canvas-theme-panel");
+const canvasZoomControls = document.getElementById("canvas-zoom-controls");
+const canvasZoomInBtn = document.getElementById("canvas-zoom-in-btn");
+const canvasZoomOutBtn = document.getElementById("canvas-zoom-out-btn");
 const emptySpaceState = document.getElementById("empty-space-state");
 const emptyAddSpaceBtn = document.getElementById("empty-add-space-btn");
 const mainContentFooter = document.getElementById("main-content-footer");
 
 const SPACES_STORAGE_KEY = "spaces";
 const ACTIVE_SPACE_STORAGE_KEY = "activeSpaceId";
+
+const SHAPE_TEMPLATES = {
+  rectangle: { label: "Proceso", width: 170, height: 98 },
+  rounded: { label: "Inicio / Fin", width: 184, height: 92 },
+  circle: { label: "Conector", width: 112, height: 112 },
+  ellipse: { label: "Elipse", width: 170, height: 108 },
+  diamond: { label: "Decision", width: 150, height: 150 },
+  triangle: { label: "Triangulo", width: 160, height: 142 },
+  "right-triangle": { label: "Triangulo recto", width: 164, height: 132 },
+  parallelogram: { label: "Entrada / salida", width: 184, height: 100 },
+  trapezoid: { label: "Trapecio", width: 184, height: 108 },
+  hexagon: { label: "Preparacion", width: 184, height: 100 },
+  octagon: { label: "Octagono", width: 152, height: 152 },
+  pentagon: { label: "Pentagono", width: 152, height: 152 },
+  delay: { label: "Delay", width: 188, height: 100 },
+  "arrow-right": { label: "Flecha", width: 190, height: 108 },
+  callout: { label: "Llamada", width: 186, height: 118 }
+};
+
+const SHAPE_SVG_CONTENT = {
+  rectangle: '<rect x="1" y="1" width="98" height="98"/>',
+  rounded: '<rect x="1" y="1" width="98" height="98" rx="20"/>',
+  circle: '<circle cx="50" cy="50" r="48"/>',
+  ellipse: '<ellipse cx="50" cy="50" rx="48" ry="38"/>',
+  diamond: '<polygon points="50,1 99,50 50,99 1,50"/>',
+  triangle: '<polygon points="50,1 99,99 1,99"/>',
+  "right-triangle": '<polygon points="1,1 99,99 1,99"/>',
+  parallelogram: '<polygon points="16,1 99,1 84,99 1,99"/>',
+  trapezoid: '<polygon points="20,1 80,1 99,99 1,99"/>',
+  hexagon: '<polygon points="50,1 99,25 99,75 50,99 1,75 1,25"/>',
+  octagon: '<polygon points="31,1 69,1 99,31 99,69 69,99 31,99 1,69 1,31"/>',
+  pentagon: '<polygon points="50,1 99,39 80,99 20,99 1,39"/>',
+  delay: '<path d="M 1,1 L 72,1 Q 99,1 99,50 Q 99,99 72,99 L 1,99 Z"/>',
+  "arrow-right": '<polygon points="1,29 60,29 60,8 99,50 60,92 60,71 1,71"/>',
+  callout: '<polygon points="1,1 99,1 99,72 56,72 50,99 44,72 1,72"/>',
+};
+
+function createShapeSVG(shapeType) {
+  const content = SHAPE_SVG_CONTENT[shapeType] || SHAPE_SVG_CONTENT.rectangle;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.classList.add("canvas-shape-svg");
+  svg.innerHTML = content;
+  return svg;
+}
+
+function createShapePickerPreviewSVG(shapeType) {
+  const content = SHAPE_SVG_CONTENT[shapeType] || SHAPE_SVG_CONTENT.rectangle;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.innerHTML = content;
+  return svg;
+}
+
+function initializeShapePickerPreviews() {
+  shapeOptions.forEach((option) => {
+    const previewEl = option.querySelector(".shape-option-preview");
+    if (!previewEl) return;
+    previewEl.textContent = "";
+    previewEl.appendChild(createShapePickerPreviewSVG(option.dataset.shapeType || "rectangle"));
+  });
+}
+
+function filterShapePickerOptions(query = "") {
+  const normalizedQuery = query.trim().toLowerCase();
+  let visibleOptions = 0;
+
+  shapeOptions.forEach((option) => {
+    const searchSource = (
+      option.dataset.shapeSearch ||
+      option.getAttribute("title") ||
+      option.getAttribute("aria-label") ||
+      ""
+    ).toLowerCase();
+    const isVisible = !normalizedQuery || searchSource.includes(normalizedQuery);
+    option.classList.toggle("hidden", !isVisible);
+    if (isVisible) {
+      visibleOptions += 1;
+    }
+  });
+
+  shapePickerGroups.forEach((group) => {
+    const groupHasVisibleOptions = Array.from(group.querySelectorAll(".shape-option"))
+      .some((option) => !option.classList.contains("hidden"));
+    group.classList.toggle("hidden", !groupHasVisibleOptions);
+  });
+
+  if (shapePickerEmpty) {
+    shapePickerEmpty.classList.toggle("hidden", visibleOptions > 0);
+  }
+}
 
 // ── Formato de texto ────────────────────────────────────────────────────────
 function setupFormatToolbar(toolbarEl, editorEl) {
@@ -192,14 +294,43 @@ function setupFormatToolbar(toolbarEl, editorEl) {
 }
 
 function applyFontSize(size, editorEl) {
-  // Usa tamaño 7 como marcador y luego lo reemplaza con spans con px real
-  document.execCommand("fontSize", false, "7");
-  editorEl.querySelectorAll('font[size="7"]').forEach(el => {
-    const span = document.createElement("span");
-    span.style.fontSize = size;
-    while (el.firstChild) span.appendChild(el.firstChild);
-    el.parentNode.replaceChild(span, el);
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+
+  if (range.collapsed) {
+    // Sin selección: marcar para typing futuro
+    document.execCommand("fontSize", false, "7");
+    editorEl.querySelectorAll('font[size="7"]').forEach(el => {
+      const span = document.createElement("span");
+      span.style.fontSize = size;
+      while (el.firstChild) span.appendChild(el.firstChild);
+      el.parentNode.replaceChild(span, el);
+    });
+    return;
+  }
+
+  // Extrae el contenido seleccionado y limpia cualquier font-size previo
+  // para que el nuevo tamaño siempre se aplique correctamente (bajar o subir)
+  const fragment = range.extractContents();
+  fragment.querySelectorAll('[style]').forEach(el => {
+    el.style.removeProperty('font-size');
+    if (!el.style.cssText.trim()) el.removeAttribute('style');
   });
+  fragment.querySelectorAll('font[size]').forEach(fontEl => {
+    fontEl.removeAttribute('size');
+  });
+
+  const wrapper = document.createElement('span');
+  wrapper.style.fontSize = size;
+  wrapper.appendChild(fragment);
+  range.insertNode(wrapper);
+
+  // Reseleccionar el texto recién formateado
+  const newRange = document.createRange();
+  newRange.selectNodeContents(wrapper);
+  sel.removeAllRanges();
+  sel.addRange(newRange);
 }
 
 function updateFormatButtonStates(toolbarEl) {
@@ -255,8 +386,30 @@ function getDefaultCanvasImageData(src, alt, width, height) {
   };
 }
 
+function getShapeTemplate(shapeType) {
+  return SHAPE_TEMPLATES[shapeType] || SHAPE_TEMPLATES.rectangle;
+}
+
+function getDefaultCanvasShapeData(shapeType) {
+  const center = getViewportCenterInCanvasCoords();
+  const template = getShapeTemplate(shapeType);
+
+  return {
+    type: shapeType,
+    label: "",
+    x: center.x - template.width / 2,
+    y: center.y - template.height / 2,
+    width: template.width,
+    height: template.height,
+    zIndex: null
+  };
+}
+
 let spaces = [];
 let currentSpaceId = null;
+let activeSpaceActionsMenu = null;
+let activeSpaceActionsTargetId = null;
+let activeSpaceActionsAnchorButton = null;
 
 function createDefaultCanvasSnapshot() {
   return {
@@ -291,12 +444,18 @@ function serializeRenderedImages() {
   return Array.from(imageElements).map((el) => el.imageData);
 }
 
+function serializeRenderedShapes() {
+  const shapeElements = canvasShapesContainer ? canvasShapesContainer.querySelectorAll(".canvas-shape-item") : [];
+  return Array.from(shapeElements).map((el) => el.shapeData);
+}
+
 function saveCurrentSpaceState() {
   const activeSpace = getActiveSpace();
   if (!activeSpace) return;
 
   activeSpace.notes = serializeRenderedNotes();
   activeSpace.images = serializeRenderedImages();
+  activeSpace.shapes = serializeRenderedShapes();
   activeSpace.canvas = {
     scale: canvasState.scale,
     x: canvasState.x,
@@ -312,6 +471,12 @@ function clearRenderedNotes() {
   if (canvasImagesContainer) {
     canvasImagesContainer.innerHTML = "";
   }
+  if (canvasShapesContainer) {
+    canvasShapesContainer.innerHTML = "";
+  }
+  clearSelection();
+  hideSelectionLasso();
+  hideSelectionContextMenu();
   currentEditingNoteElement = null;
   highestNoteZIndex = 1;
 }
@@ -328,6 +493,7 @@ function renderSpacesList() {
     const spaceButton = document.createElement("button");
     spaceButton.type = "button";
     spaceButton.className = "space-list-item";
+    spaceButton.dataset.spaceId = space.id;
     if (space.id === currentSpaceId) {
       spaceButton.classList.add("active");
     }
@@ -336,20 +502,463 @@ function renderSpacesList() {
       switchToSpace(space.id);
     });
 
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "space-delete-btn";
-    deleteButton.setAttribute("aria-label", `Eliminar ${space.name}`);
-    deleteButton.innerHTML = '<img src="styles/images/delete.png" alt="">';
-    deleteButton.addEventListener("click", (event) => {
+    const renameButton = document.createElement("button");
+    renameButton.type = "button";
+    renameButton.className = "space-rename-btn";
+    renameButton.setAttribute("aria-label", `Renombrar ${space.name}`);
+    renameButton.setAttribute("aria-expanded", "false");
+    renameButton.textContent = "✎";
+
+    renameButton.addEventListener("click", (event) => {
       event.stopPropagation();
-      deleteSpace(space.id);
+      const isSameAnchor = activeSpaceActionsAnchorButton === renameButton;
+      const shouldClose = isSameAnchor && activeSpaceActionsMenu && !activeSpaceActionsMenu.classList.contains("hidden");
+
+      closeAllSpaceActionMenus();
+      if (!shouldClose) {
+        openSpaceActionsMenu(space.id, renameButton);
+      }
     });
 
     spaceRow.appendChild(spaceButton);
-    spaceRow.appendChild(deleteButton);
+    spaceRow.appendChild(renameButton);
     spacesList.appendChild(spaceRow);
   });
+}
+
+function ensureSpaceActionsMenu() {
+  if (activeSpaceActionsMenu) return activeSpaceActionsMenu;
+
+  const menu = document.createElement("div");
+  menu.className = "space-actions-menu hidden";
+
+  const renameInput = document.createElement("input");
+  renameInput.type = "text";
+  renameInput.className = "space-action-name-input";
+  renameInput.placeholder = "Nombre del espacio";
+  renameInput.maxLength = 48;
+  renameInput.addEventListener("mousedown", (event) => {
+    event.stopPropagation();
+  });
+  renameInput.addEventListener("input", () => {
+    const targetId = activeSpaceActionsTargetId;
+    if (!targetId) return;
+    setSpaceName(targetId, renameInput.value, { allowEmpty: true });
+  });
+  renameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      renameInput.blur();
+      closeAllSpaceActionMenus();
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      const fallbackName = menu.dataset.initialName || "Espacio";
+      renameInput.value = fallbackName;
+      if (activeSpaceActionsTargetId) {
+        setSpaceName(activeSpaceActionsTargetId, fallbackName);
+      }
+      closeAllSpaceActionMenus();
+    }
+  });
+  renameInput.addEventListener("blur", () => {
+    const targetId = activeSpaceActionsTargetId;
+    if (!targetId) return;
+
+    const trimmedName = renameInput.value.trim();
+    if (!trimmedName) {
+      const fallbackName = menu.dataset.initialName || "Espacio";
+      renameInput.value = fallbackName;
+      setSpaceName(targetId, fallbackName);
+      menu.dataset.initialName = fallbackName;
+      return;
+    }
+
+    menu.dataset.initialName = trimmedName;
+    setSpaceName(targetId, renameInput.value, { allowEmpty: true });
+  });
+
+  const deleteActionButton = document.createElement("button");
+  deleteActionButton.type = "button";
+  deleteActionButton.className = "space-action-menu-btn delete";
+  deleteActionButton.innerHTML = '<img src="styles/images/icons/delete.png" alt=""> <span>Eliminar</span>';
+  deleteActionButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const targetId = activeSpaceActionsTargetId;
+    closeAllSpaceActionMenus();
+    if (targetId) {
+      deleteSpace(targetId);
+    }
+  });
+
+  menu.appendChild(renameInput);
+  menu.appendChild(deleteActionButton);
+  document.body.appendChild(menu);
+  activeSpaceActionsMenu = menu;
+  return menu;
+}
+
+function openSpaceActionsMenu(spaceId, anchorButton) {
+  if (!spaceId || !anchorButton) return;
+  const menu = ensureSpaceActionsMenu();
+  const space = spaces.find((item) => item.id === spaceId);
+  const renameInput = menu.querySelector(".space-action-name-input");
+
+  activeSpaceActionsTargetId = spaceId;
+  activeSpaceActionsAnchorButton = anchorButton;
+  if (renameInput) {
+    const currentName = space?.name || "";
+    renameInput.value = currentName;
+    menu.dataset.initialName = currentName;
+  }
+  menu.classList.remove("hidden");
+  positionSpaceActionsMenu(menu, anchorButton);
+  anchorButton.setAttribute("aria-expanded", "true");
+
+  if (renameInput) {
+    requestAnimationFrame(() => {
+      renameInput.focus();
+      renameInput.select();
+    });
+  }
+}
+
+function positionSpaceActionsMenu(menuEl, anchorButton) {
+  if (!menuEl || !anchorButton) return;
+
+  const anchorRect = anchorButton.getBoundingClientRect();
+  const margin = 8;
+
+  let nextLeft = anchorRect.right + margin;
+  let nextTop = anchorRect.top;
+
+  const menuWidth = menuEl.offsetWidth || 148;
+  const menuHeight = menuEl.offsetHeight || 92;
+
+  if (nextLeft + menuWidth > window.innerWidth - margin) {
+    nextLeft = Math.max(margin, anchorRect.left - menuWidth - margin);
+  }
+
+  if (nextTop + menuHeight > window.innerHeight - margin) {
+    nextTop = Math.max(margin, window.innerHeight - menuHeight - margin);
+  }
+
+  menuEl.style.left = `${nextLeft}px`;
+  menuEl.style.top = `${nextTop}px`;
+}
+
+function closeAllSpaceActionMenus() {
+  if (activeSpaceActionsMenu) {
+    activeSpaceActionsMenu.classList.add("hidden");
+  }
+
+  if (spacesList) {
+    spacesList.querySelectorAll(".space-rename-btn[aria-expanded='true']").forEach((button) => {
+      button.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  activeSpaceActionsTargetId = null;
+  activeSpaceActionsAnchorButton = null;
+}
+
+function setSpaceName(spaceId, nextName, { allowEmpty = false } = {}) {
+  const space = spaces.find((item) => item.id === spaceId);
+  if (!space) return;
+
+  const rawName = String(nextName ?? "").replace(/[\r\n]/g, "").slice(0, 48);
+  if (!allowEmpty && !rawName.trim()) return;
+
+  space.name = rawName;
+
+  if (spacesList) {
+    const spaceButton = spacesList.querySelector(`.space-list-item[data-space-id="${spaceId}"]`);
+    if (spaceButton) {
+      spaceButton.textContent = rawName || " ";
+      const renameButton = spaceButton.closest(".space-list-row")?.querySelector(".space-rename-btn");
+      if (renameButton) {
+        renameButton.setAttribute("aria-label", `Renombrar ${rawName || "espacio"}`);
+      }
+    }
+  }
+
+  persistSpaces();
+}
+
+function getSpaceButtonAtClientPoint(clientX, clientY) {
+  const target = document.elementFromPoint(clientX, clientY);
+  return target ? target.closest(".space-list-item") : null;
+}
+
+function clearSpaceDropTargetHighlight() {
+  if (!spacesList) return;
+  spacesList.querySelectorAll(".space-list-item.is-drop-target").forEach((button) => {
+    button.classList.remove("is-drop-target");
+  });
+}
+
+function getDraggedElementsForSpaceTransfer() {
+  if (groupedDragState.active && groupedDragState.moved) {
+    const uniqueMembers = Array.from(new Set(groupedDragState.members.map((member) => member.el)));
+    return uniqueMembers.filter(Boolean);
+  }
+
+  if (shapeDragState.active && shapeDragState.shapeEl && shapeDragState.moved) {
+    return [shapeDragState.shapeEl];
+  }
+
+  if (imageDragState.active && imageDragState.imageEl && imageDragState.moved) {
+    return [imageDragState.imageEl];
+  }
+
+  if (noteDragState.active && noteDragState.noteEl && noteDragState.moved) {
+    return [noteDragState.noteEl];
+  }
+
+  return [];
+}
+
+function updateSpaceDropTargetHighlight(clientX, clientY) {
+  const draggedElements = getDraggedElementsForSpaceTransfer();
+  if (!draggedElements.length) {
+    clearSpaceDropTargetHighlight();
+    return;
+  }
+
+  const targetButton = getSpaceButtonAtClientPoint(clientX, clientY);
+  const targetSpaceId = targetButton?.dataset.spaceId;
+
+  spacesList.querySelectorAll(".space-list-item").forEach((button) => {
+    const shouldHighlight = targetSpaceId && targetSpaceId !== currentSpaceId && button.dataset.spaceId === targetSpaceId;
+    button.classList.toggle("is-drop-target", Boolean(shouldHighlight));
+  });
+
+  // Al pasar sobre otro espacio durante el arrastre, transferir y abrirlo inmediatamente.
+  if (targetSpaceId && targetSpaceId !== currentSpaceId) {
+    moveDraggedElementsToSpace(targetSpaceId, { keepDragging: true, clientX, clientY });
+  }
+}
+
+function getActiveSingleDragDescriptor() {
+  if (noteDragState.active && noteDragState.noteEl && noteDragState.moved) {
+    return { type: "note", el: noteDragState.noteEl };
+  }
+  if (imageDragState.active && imageDragState.imageEl && imageDragState.moved) {
+    return { type: "image", el: imageDragState.imageEl };
+  }
+  if (shapeDragState.active && shapeDragState.shapeEl && shapeDragState.moved) {
+    return { type: "shape", el: shapeDragState.shapeEl };
+  }
+  return null;
+}
+
+function continueDragWithTransferredElement(elementType, transferToken, clientX, clientY) {
+  if (!transferToken) return;
+
+  if (elementType === "note") {
+    const targetEl = Array.from(notesContainer.querySelectorAll(".note-item"))
+      .find((el) => el.noteData?.__transferToken === transferToken);
+    if (!targetEl) return;
+    delete targetEl.noteData.__transferToken;
+    noteDragState.active = true;
+    noteDragState.noteEl = targetEl;
+    noteDragState.startClientX = clientX;
+    noteDragState.startClientY = clientY;
+    noteDragState.startX = targetEl.noteData.x || 0;
+    noteDragState.startY = targetEl.noteData.y || 0;
+    noteDragState.moved = true;
+    draggedNoteElement = targetEl;
+    targetEl.classList.add("dragging");
+    return;
+  }
+
+  if (elementType === "image") {
+    const targetEl = Array.from(canvasImagesContainer.querySelectorAll(".canvas-image-item"))
+      .find((el) => el.imageData?.__transferToken === transferToken);
+    if (!targetEl) return;
+    delete targetEl.imageData.__transferToken;
+
+    const cursorPoint = getCanvasCoordsFromClientClamped(clientX, clientY);
+    if (cursorPoint) {
+      const imageWidth = Number.isFinite(targetEl.imageData.width) ? targetEl.imageData.width : 280;
+      const imageHeight = Number.isFinite(targetEl.imageData.height) ? targetEl.imageData.height : 220;
+      setCanvasImagePosition(targetEl, cursorPoint.x - imageWidth / 2, cursorPoint.y - imageHeight / 2);
+    }
+
+    imageDragState.active = true;
+    imageDragState.imageEl = targetEl;
+    imageDragState.startClientX = clientX;
+    imageDragState.startClientY = clientY;
+    imageDragState.startX = targetEl.imageData.x || 0;
+    imageDragState.startY = targetEl.imageData.y || 0;
+    imageDragState.moved = true;
+    draggedCanvasImageElement = targetEl;
+    targetEl.classList.add("dragging");
+    return;
+  }
+
+  if (elementType === "shape") {
+    const targetEl = Array.from(canvasShapesContainer.querySelectorAll(".canvas-shape-item"))
+      .find((el) => el.shapeData?.__transferToken === transferToken);
+    if (!targetEl) return;
+    delete targetEl.shapeData.__transferToken;
+    shapeDragState.active = true;
+    shapeDragState.shapeEl = targetEl;
+    shapeDragState.startClientX = clientX;
+    shapeDragState.startClientY = clientY;
+    shapeDragState.startX = targetEl.shapeData.x || 0;
+    shapeDragState.startY = targetEl.shapeData.y || 0;
+    shapeDragState.moved = true;
+    draggedCanvasShapeElement = targetEl;
+    targetEl.classList.add("dragging");
+  }
+}
+
+function resetDragStatesAfterTransfer() {
+  groupedDragState.members.forEach((member) => {
+    if (member?.el) {
+      member.el.classList.remove("dragging");
+    }
+  });
+  groupedDragState.active = false;
+  groupedDragState.members = [];
+  groupedDragState.moved = false;
+
+  if (shapeDragState.shapeEl) {
+    shapeDragState.shapeEl.classList.remove("dragging");
+  }
+  shapeDragState.active = false;
+  shapeDragState.shapeEl = null;
+  draggedCanvasShapeElement = null;
+
+  if (imageDragState.imageEl) {
+    imageDragState.imageEl.classList.remove("dragging");
+  }
+  imageDragState.active = false;
+  imageDragState.imageEl = null;
+  draggedCanvasImageElement = null;
+
+  if (noteDragState.noteEl) {
+    noteDragState.noteEl.classList.remove("dragging");
+  }
+  noteDragState.active = false;
+  noteDragState.noteEl = null;
+  draggedNoteElement = null;
+
+  canvasState.panning = false;
+  canvasState.panMoved = false;
+  canvasState.resizing = false;
+  if (canvasViewport) {
+    canvasViewport.classList.remove("panning");
+  }
+}
+
+function moveDraggedElementsToSpace(targetSpaceId, { keepDragging = false, clientX = 0, clientY = 0 } = {}) {
+  if (!targetSpaceId || targetSpaceId === currentSpaceId) return false;
+  const activeSpace = getActiveSpace();
+  const targetSpace = spaces.find((space) => space.id === targetSpaceId);
+  if (!activeSpace || !targetSpace) return false;
+
+  const draggedElements = getDraggedElementsForSpaceTransfer();
+  if (!draggedElements.length) return false;
+
+  const singleDragDescriptor = keepDragging ? getActiveSingleDragDescriptor() : null;
+  const canKeepDragging = Boolean(
+    singleDragDescriptor && draggedElements.length === 1 && draggedElements[0] === singleDragDescriptor.el
+  );
+  const transferToken = canKeepDragging
+    ? `transfer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    : null;
+
+  const transferredNotes = [];
+  const transferredImages = [];
+  const transferredShapes = [];
+
+  draggedElements.forEach((el) => {
+    if (!el) return;
+
+    if (el.classList.contains("note-item") && el.noteData) {
+      const nextNoteData = { ...el.noteData };
+      if (canKeepDragging && singleDragDescriptor.type === "note") {
+        nextNoteData.__transferToken = transferToken;
+      }
+      transferredNotes.push(nextNoteData);
+      if (currentEditingNoteElement === el) {
+        currentEditingNoteElement = null;
+      }
+      el.remove();
+      return;
+    }
+
+    if (el.classList.contains("canvas-image-item") && el.imageData) {
+      const nextImageData = { ...el.imageData };
+      if (canKeepDragging && singleDragDescriptor.type === "image") {
+        nextImageData.__transferToken = transferToken;
+      }
+      transferredImages.push(nextImageData);
+      el.remove();
+      return;
+    }
+
+    if (el.classList.contains("canvas-shape-item") && el.shapeData) {
+      const nextShapeData = { ...el.shapeData };
+      if (canKeepDragging && singleDragDescriptor.type === "shape") {
+        nextShapeData.__transferToken = transferToken;
+      }
+      transferredShapes.push(nextShapeData);
+      if (currentEditingShapeElement === el) {
+        currentEditingShapeElement = null;
+        currentEditingShapeLabel = null;
+        currentEditingShapeControls = null;
+      }
+      el.remove();
+    }
+  });
+
+  if (!transferredNotes.length && !transferredImages.length && !transferredShapes.length) {
+    return false;
+  }
+
+  saveCurrentSpaceState();
+
+  targetSpace.notes = Array.isArray(targetSpace.notes) ? targetSpace.notes : [];
+  targetSpace.images = Array.isArray(targetSpace.images) ? targetSpace.images : [];
+  targetSpace.shapes = Array.isArray(targetSpace.shapes) ? targetSpace.shapes : [];
+
+  targetSpace.notes.push(...transferredNotes);
+  targetSpace.images.push(...transferredImages);
+  targetSpace.shapes.push(...transferredShapes);
+
+  clearSelection();
+  hideSelectionContextMenu();
+  clearSpaceDropTargetHighlight();
+
+  if (!canKeepDragging) {
+    resetDragStatesAfterTransfer();
+    switchToSpace(targetSpaceId);
+    return true;
+  }
+
+  switchToSpace(targetSpaceId);
+
+  targetSpace.notes.forEach((note) => {
+    if (note && note.__transferToken === transferToken) {
+      delete note.__transferToken;
+    }
+  });
+  targetSpace.images.forEach((image) => {
+    if (image && image.__transferToken === transferToken) {
+      delete image.__transferToken;
+    }
+  });
+  targetSpace.shapes.forEach((shape) => {
+    if (shape && shape.__transferToken === transferToken) {
+      delete shape.__transferToken;
+    }
+  });
+
+  continueDragWithTransferredElement(singleDragDescriptor.type, transferToken, clientX, clientY);
+  return true;
 }
 
 function deleteSpace(spaceId) {
@@ -378,11 +987,11 @@ function setWorkspaceVisibility(hasActiveSpace) {
   if (mainContentFooter) {
     mainContentFooter.classList.toggle("hidden", !hasActiveSpace);
   }
-  if (canvasTrashBtn) {
-    canvasTrashBtn.classList.toggle("hidden", !hasActiveSpace);
-  }
   if (canvasThemeBtn) {
     canvasThemeBtn.classList.toggle("hidden", !hasActiveSpace);
+  }
+  if (canvasZoomControls) {
+    canvasZoomControls.classList.toggle("hidden", !hasActiveSpace);
   }
   if (canvasThemePanel) {
     canvasThemePanel.classList.add("hidden");
@@ -390,18 +999,6 @@ function setWorkspaceVisibility(hasActiveSpace) {
   if (emptySpaceState) {
     emptySpaceState.classList.toggle("hidden", hasActiveSpace);
   }
-}
-
-function isPointerOverTrashButton(clientX, clientY) {
-  if (!canvasTrashBtn || canvasTrashBtn.classList.contains("hidden")) return false;
-  const rect = canvasTrashBtn.getBoundingClientRect();
-  return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
-}
-
-function updateTrashHoverState(clientX, clientY) {
-  if (!canvasTrashBtn) return;
-  const draggingSomething = noteDragState.active || imageDragState.active;
-  canvasTrashBtn.classList.toggle("active-drop", draggingSomething && isPointerOverTrashButton(clientX, clientY));
 }
 
 function applySpaceCanvasState(space) {
@@ -454,6 +1051,11 @@ function renderActiveSpace() {
     const imageEl = createCanvasImageElement(imageData);
     canvasImagesContainer.appendChild(imageEl);
   });
+
+  (activeSpace.shapes || []).forEach((shapeData) => {
+    const shapeEl = createCanvasShapeElement(shapeData);
+    canvasShapesContainer.appendChild(shapeEl);
+  });
 }
 
 function switchToSpace(spaceId) {
@@ -474,6 +1076,7 @@ function createSpace() {
     name: `Espacio ${nextNumber}`,
     notes: [],
     images: [],
+    shapes: [],
     canvas: createDefaultCanvasSnapshot(),
     theme: inheritedTheme
   };
@@ -496,6 +1099,7 @@ function loadSpaces() {
       spaces = Array.isArray(parsedSpaces)
         ? parsedSpaces.map((space) => ({
             ...space,
+            shapes: Array.isArray(space.shapes) ? space.shapes : [],
             theme: space.theme || legacyTheme
           }))
         : [];
@@ -511,6 +1115,7 @@ function loadSpaces() {
         name: "Espacio 1",
         notes: Array.isArray(parsedLegacyNotes) ? parsedLegacyNotes : [],
         images: [],
+        shapes: [],
         canvas: createDefaultCanvasSnapshot(),
         theme: legacyTheme
       }];
@@ -558,6 +1163,11 @@ let isEditMode = false;
 let draggedNoteElement = null;
 let highestNoteZIndex = 1;
 let draggedCanvasImageElement = null;
+let draggedCanvasShapeElement = null;
+let draggedShapePaletteGhost = null;
+let currentEditingShapeElement = null;
+let currentEditingShapeLabel = null;
+let currentEditingShapeControls = null;
 
 const noteDragState = {
   active: false,
@@ -605,6 +1215,43 @@ const imageResizeState = {
   moved: false
 };
 
+const shapeDragState = {
+  active: false,
+  shapeEl: null,
+  startClientX: 0,
+  startClientY: 0,
+  startX: 0,
+  startY: 0,
+  moved: false
+};
+
+const shapeResizeState = {
+  active: false,
+  shapeEl: null,
+  startClientX: 0,
+  startClientY: 0,
+  startX: 0,
+  startY: 0,
+  startWidth: 0,
+  startHeight: 0,
+  direction: null,
+  moved: false
+};
+
+const groupedDragState = {
+  active: false,
+  members: [],
+  startClientX: 0,
+  startClientY: 0,
+  moved: false
+};
+
+const shapePaletteDragState = {
+  active: false,
+  shapeType: null,
+  ghostEl: null
+};
+
 const canvasState = {
   scale: 1,
   x: 0,
@@ -621,8 +1268,25 @@ const canvasState = {
   resizeStartY: 0,
   resizeStartWidth: 5000,
   resizeStartHeight: 3400,
-  spacePressed: false
+  spacePressed: false,
+  panMoved: false
 };
+
+const selectionState = {
+  active: false,
+  startCanvasX: 0,
+  startCanvasY: 0,
+  currentCanvasX: 0,
+  currentCanvasY: 0,
+  startClientX: 0,
+  startClientY: 0,
+  lassoEl: null,
+  boundsEl: null,
+  contextMenuEl: null,
+  selectedElements: []
+};
+
+let nextGroupId = Date.now();
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -633,6 +1297,31 @@ function updateCanvasTransform() {
   workspaceCanvas.style.transform = `translate(${canvasState.x}px, ${canvasState.y}px) scale(${canvasState.scale})`;
   workspaceCanvas.style.setProperty("--canvas-width", `${canvasState.width}px`);
   workspaceCanvas.style.setProperty("--canvas-height", `${canvasState.height}px`);
+}
+
+function applyZoomAtClientPoint(clientX, clientY, zoomFactor) {
+  if (!canvasViewport || !getActiveSpace()) return;
+
+  const rect = canvasViewport.getBoundingClientRect();
+  const mouseX = clientX - rect.left;
+  const mouseY = clientY - rect.top;
+
+  const worldX = (mouseX - canvasState.x) / canvasState.scale;
+  const worldY = (mouseY - canvasState.y) / canvasState.scale;
+  const newScale = clamp(canvasState.scale * zoomFactor, canvasState.minScale, canvasState.maxScale);
+
+  canvasState.scale = newScale;
+  canvasState.x = mouseX - worldX * newScale;
+  canvasState.y = mouseY - worldY * newScale;
+  updateCanvasTransform();
+  updateSelectionBounds();
+  saveCurrentSpaceState();
+}
+
+function applyZoomAtViewportCenter(zoomFactor) {
+  if (!canvasViewport) return;
+  const rect = canvasViewport.getBoundingClientRect();
+  applyZoomAtClientPoint(rect.left + rect.width / 2, rect.top + rect.height / 2, zoomFactor);
 }
 
 function centerCanvasInViewport() {
@@ -657,12 +1346,449 @@ function getViewportCenterInCanvasCoords() {
   };
 }
 
+function getCanvasCoordsFromClient(clientX, clientY) {
+  if (!canvasViewport) return null;
+
+  const rect = canvasViewport.getBoundingClientRect();
+  if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+    return null;
+  }
+
+  return {
+    x: (clientX - rect.left - canvasState.x) / canvasState.scale,
+    y: (clientY - rect.top - canvasState.y) / canvasState.scale
+  };
+}
+
+function getCanvasCoordsFromClientClamped(clientX, clientY) {
+  if (!canvasViewport) return null;
+
+  const rect = canvasViewport.getBoundingClientRect();
+  const clampedClientX = clamp(clientX, rect.left, rect.right);
+  const clampedClientY = clamp(clientY, rect.top, rect.bottom);
+
+  return {
+    x: (clampedClientX - rect.left - canvasState.x) / canvasState.scale,
+    y: (clampedClientY - rect.top - canvasState.y) / canvasState.scale
+  };
+}
+
+function ensureSelectionUi() {
+  if (!workspaceCanvas) return;
+
+  if (!selectionState.lassoEl) {
+    const lasso = document.createElement("div");
+    lasso.className = "canvas-selection-lasso hidden";
+    workspaceCanvas.appendChild(lasso);
+    selectionState.lassoEl = lasso;
+  }
+
+  if (!selectionState.boundsEl) {
+    const bounds = document.createElement("div");
+    bounds.className = "canvas-selection-bounds hidden";
+    workspaceCanvas.appendChild(bounds);
+    selectionState.boundsEl = bounds;
+  }
+
+  if (!selectionState.contextMenuEl) {
+    const menu = document.createElement("div");
+    menu.className = "canvas-context-menu hidden";
+    menu.innerHTML = `
+      <button type="button" class="canvas-context-action" data-action="delete" aria-label="Eliminar seleccion">
+        <img src="styles/images/icons/delete.png" alt="" aria-hidden="true">
+        <span>Eliminar</span>
+      </button>
+      <button type="button" class="canvas-context-action" data-action="group" aria-label="Agrupar seleccion">
+        <span class="canvas-context-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet">
+            <rect x="3" y="4" width="8" height="8" rx="1"></rect>
+            <rect x="13" y="12" width="8" height="8" rx="1"></rect>
+            <path d="M11 8.5h2v2h-2z"></path>
+            <path d="M11 13h2v2h-2z"></path>
+          </svg>
+        </span>
+        <span class="canvas-group-action-label">Agrupar</span>
+      </button>
+    `;
+    document.body.appendChild(menu);
+    selectionState.contextMenuEl = menu;
+
+    menu.addEventListener("mousedown", (event) => {
+      event.stopPropagation();
+    });
+
+    menu.addEventListener("click", (event) => {
+      const actionButton = event.target.closest(".canvas-context-action");
+      if (!actionButton) return;
+
+      const action = actionButton.dataset.action;
+      if (action === "delete") {
+        deleteSelectedElements();
+      } else if (action === "group") {
+        const groupedId = getSingleSelectedGroupId();
+        if (groupedId) {
+          ungroupById(groupedId);
+        } else {
+          groupSelectedElements();
+        }
+      }
+
+      hideSelectionContextMenu();
+    });
+  }
+}
+
+function hideSelectionContextMenu() {
+  if (selectionState.contextMenuEl) {
+    selectionState.contextMenuEl.classList.add("hidden");
+  }
+}
+
+function getSelectableElements() {
+  return Array.from(document.querySelectorAll(".note-item, .canvas-image-item, .canvas-shape-item"));
+}
+
+function getDataObjectForElement(el) {
+  if (!el) return null;
+  if (el.classList.contains("note-item")) return el.noteData || null;
+  if (el.classList.contains("canvas-image-item")) return el.imageData || null;
+  if (el.classList.contains("canvas-shape-item")) return el.shapeData || null;
+  return null;
+}
+
+function getElementRectInCanvas(el) {
+  const data = getDataObjectForElement(el);
+  if (!data) return null;
+  const width = Number.isFinite(data.width) ? data.width : el.offsetWidth;
+  const height = Number.isFinite(data.height) ? data.height : el.offsetHeight;
+  const x = Number.isFinite(data.x) ? data.x : parseFloat(el.style.left) || 0;
+  const y = Number.isFinite(data.y) ? data.y : parseFloat(el.style.top) || 0;
+  return { x, y, width, height };
+}
+
+function setElementGroupId(el, groupId) {
+  const data = getDataObjectForElement(el);
+  if (!data) return;
+
+  if (groupId) {
+    data.groupId = groupId;
+    data.isGrouped = true;
+    el.dataset.groupId = groupId;
+    el.dataset.isGrouped = "true";
+  } else {
+    delete data.groupId;
+    delete data.isGrouped;
+    delete el.dataset.groupId;
+    delete el.dataset.isGrouped;
+  }
+}
+
+function isElementGrouped(el) {
+  return Boolean(el?.dataset?.isGrouped === "true" && el?.dataset?.groupId);
+}
+
+function getElementGroupId(el) {
+  if (!isElementGrouped(el)) return null;
+  return el.dataset.groupId;
+}
+
+function getSingleSelectedGroupId() {
+  if (selectionState.selectedElements.length < 2) return null;
+  const groupId = getElementGroupId(selectionState.selectedElements[0]);
+  if (!groupId) return null;
+  const allSame = selectionState.selectedElements.every((el) => getElementGroupId(el) === groupId);
+  return allSame ? groupId : null;
+}
+
+function getGroupMembers(groupId) {
+  if (!groupId) return [];
+  return getSelectableElements().filter((el) => getElementGroupId(el) === groupId);
+}
+
+function clearSelection() {
+  selectionState.selectedElements.forEach((el) => {
+    el.classList.remove("is-selected");
+  });
+  selectionState.selectedElements = [];
+  updateSelectionBounds();
+}
+
+function setSelection(elements) {
+  clearSelection();
+  const uniqueElements = Array.from(new Set((elements || []).filter(Boolean)));
+  uniqueElements.forEach((el) => el.classList.add("is-selected"));
+  selectionState.selectedElements = uniqueElements;
+  updateSelectionBounds();
+}
+
+function updateSelectionBounds() {
+  ensureSelectionUi();
+  if (!selectionState.boundsEl) return;
+
+  if (!selectionState.selectedElements.length) {
+    selectionState.boundsEl.classList.add("hidden");
+    return;
+  }
+
+  const rects = selectionState.selectedElements
+    .map((el) => getElementRectInCanvas(el))
+    .filter(Boolean);
+
+  if (!rects.length) {
+    selectionState.boundsEl.classList.add("hidden");
+    return;
+  }
+
+  const minX = Math.min(...rects.map((r) => r.x));
+  const minY = Math.min(...rects.map((r) => r.y));
+  const maxX = Math.max(...rects.map((r) => r.x + r.width));
+  const maxY = Math.max(...rects.map((r) => r.y + r.height));
+  const selectionPadding = 22;
+
+  selectionState.boundsEl.style.left = `${minX - selectionPadding}px`;
+  selectionState.boundsEl.style.top = `${minY - selectionPadding}px`;
+  selectionState.boundsEl.style.width = `${Math.max(1, maxX - minX + selectionPadding * 2)}px`;
+  selectionState.boundsEl.style.height = `${Math.max(1, maxY - minY + selectionPadding * 2)}px`;
+  selectionState.boundsEl.classList.remove("hidden");
+}
+
+function showSelectionContextMenu(clientX, clientY) {
+  ensureSelectionUi();
+  if (!selectionState.contextMenuEl || !selectionState.selectedElements.length) return;
+
+  const menu = selectionState.contextMenuEl;
+  const groupButton = menu.querySelector('[data-action="group"]');
+  const groupLabel = menu.querySelector(".canvas-group-action-label");
+  const groupIcon = menu.querySelector(".canvas-context-icon");
+  const canGroupOrUngroup = selectionState.selectedElements.length >= 2;
+  const groupedId = getSingleSelectedGroupId();
+
+  if (groupButton) {
+    groupButton.classList.toggle("hidden", !canGroupOrUngroup);
+  }
+  if (groupLabel) {
+    groupLabel.textContent = groupedId ? "Desagrupar" : "Agrupar";
+  }
+  if (groupIcon) {
+    groupIcon.innerHTML = groupedId
+      ? '<svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><rect x="3" y="4" width="8" height="8" rx="1"></rect><rect x="13" y="12" width="8" height="8" rx="1"></rect><path d="M11 9h2M11 14h2" stroke-linecap="round"></path></svg>'
+      : '<svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet"><rect x="3" y="4" width="8" height="8" rx="1"></rect><rect x="13" y="12" width="8" height="8" rx="1"></rect><path d="M11 8.5h2v2h-2z"></path><path d="M11 13h2v2h-2z"></path></svg>';
+  }
+
+  menu.classList.remove("hidden");
+  const menuRect = menu.getBoundingClientRect();
+  const margin = 10;
+  const left = Math.min(window.innerWidth - menuRect.width - margin, clientX + 14);
+  const top = Math.min(window.innerHeight - menuRect.height - margin, clientY + 8);
+  menu.style.left = `${Math.max(margin, left)}px`;
+  menu.style.top = `${Math.max(margin, top)}px`;
+}
+
+function deleteSelectedElements() {
+  if (!selectionState.selectedElements.length) return;
+  if (currentEditingNoteElement && selectionState.selectedElements.includes(currentEditingNoteElement)) {
+    currentEditingNoteElement = null;
+  }
+
+  selectionState.selectedElements.forEach((el) => el.remove());
+  clearSelection();
+  saveCurrentSpaceState();
+}
+
+function groupSelectedElements() {
+  if (selectionState.selectedElements.length < 2) return;
+  const groupId = `group-${nextGroupId++}`;
+  selectionState.selectedElements.forEach((el) => setElementGroupId(el, groupId));
+  clearSelection();
+  saveCurrentSpaceState();
+}
+
+function ungroupById(groupId) {
+  if (!groupId) return;
+  const members = getGroupMembers(groupId);
+  members.forEach((el) => setElementGroupId(el, null));
+  saveCurrentSpaceState();
+}
+
+function getSelectableElementFromTarget(target) {
+  return target ? target.closest(".note-item, .canvas-image-item, .canvas-shape-item") : null;
+}
+
+function bringSelectableElementToFront(el) {
+  if (!el) return;
+  if (el.classList.contains("note-item")) {
+    bringNoteToFront(el);
+    return;
+  }
+  if (el.classList.contains("canvas-image-item")) {
+    bringCanvasImageToFront(el);
+    return;
+  }
+  if (el.classList.contains("canvas-shape-item")) {
+    bringCanvasShapeToFront(el);
+  }
+}
+
+function setSelectableElementPosition(el, x, y) {
+  if (!el) return;
+  if (el.classList.contains("note-item")) {
+    setNotePosition(el, x, y);
+    return;
+  }
+  if (el.classList.contains("canvas-image-item")) {
+    setCanvasImagePosition(el, x, y);
+    return;
+  }
+  if (el.classList.contains("canvas-shape-item")) {
+    setCanvasShapePosition(el, x, y);
+  }
+}
+
+function startGroupedDrag(anchorEl, clientX, clientY) {
+  const groupId = getElementGroupId(anchorEl);
+  const selectedMembers = selectionState.selectedElements;
+
+  let members = [];
+  if (groupId) {
+    members = getGroupMembers(groupId);
+  } else if (selectedMembers.length > 1 && selectedMembers.includes(anchorEl)) {
+    members = selectedMembers.slice();
+  }
+
+  if (!members.length) return false;
+
+  groupedDragState.active = true;
+  groupedDragState.startClientX = clientX;
+  groupedDragState.startClientY = clientY;
+  groupedDragState.moved = false;
+  groupedDragState.members = members.map((el) => ({
+    el,
+    startX: getElementRectInCanvas(el)?.x || 0,
+    startY: getElementRectInCanvas(el)?.y || 0
+  }));
+
+  members.forEach((el) => {
+    bringSelectableElementToFront(el);
+    el.classList.add("dragging");
+  });
+
+  return true;
+}
+
+function updateSelectionLasso(startX, startY, currentX, currentY) {
+  ensureSelectionUi();
+  if (!selectionState.lassoEl) return;
+
+  const left = Math.min(startX, currentX);
+  const top = Math.min(startY, currentY);
+  const width = Math.abs(currentX - startX);
+  const height = Math.abs(currentY - startY);
+
+  selectionState.lassoEl.style.left = `${left}px`;
+  selectionState.lassoEl.style.top = `${top}px`;
+  selectionState.lassoEl.style.width = `${Math.max(1, width)}px`;
+  selectionState.lassoEl.style.height = `${Math.max(1, height)}px`;
+  selectionState.lassoEl.classList.remove("hidden");
+}
+
+function hideSelectionLasso() {
+  if (selectionState.lassoEl) {
+    selectionState.lassoEl.classList.add("hidden");
+  }
+}
+
+function selectElementsInLasso(startX, startY, endX, endY) {
+  const boxLeft = Math.min(startX, endX);
+  const boxTop = Math.min(startY, endY);
+  const boxRight = Math.max(startX, endX);
+  const boxBottom = Math.max(startY, endY);
+
+  const selected = getSelectableElements().filter((el) => {
+    const rect = getElementRectInCanvas(el);
+    if (!rect) return false;
+    const right = rect.x + rect.width;
+    const bottom = rect.y + rect.height;
+    return rect.x < boxRight && right > boxLeft && rect.y < boxBottom && bottom > boxTop;
+  });
+
+  const expanded = new Set(selected);
+  selected.forEach((el) => {
+    const groupId = getElementGroupId(el);
+    if (!groupId) return;
+    getGroupMembers(groupId).forEach((member) => expanded.add(member));
+  });
+
+  setSelection(Array.from(expanded));
+}
+
+function createShapePaletteGhost(shapeType) {
+  const template = getShapeTemplate(shapeType);
+  const ghostEl = document.createElement("div");
+  ghostEl.className = `canvas-shape-item canvas-shape-drag-ghost canvas-shape-type-${shapeType}`;
+  ghostEl.style.width = `${template.width}px`;
+  ghostEl.style.height = `${template.height}px`;
+
+  const surfaceEl = document.createElement("div");
+  surfaceEl.className = "canvas-shape-surface";
+  ghostEl.appendChild(createShapeSVG(shapeType));
+  ghostEl.appendChild(surfaceEl);
+
+  document.body.appendChild(ghostEl);
+  return ghostEl;
+}
+
+function updateShapePaletteGhostPosition(clientX, clientY) {
+  if (!shapePaletteDragState.ghostEl) return;
+  shapePaletteDragState.ghostEl.style.left = `${clientX}px`;
+  shapePaletteDragState.ghostEl.style.top = `${clientY}px`;
+}
+
+function startShapePaletteDrag(shapeType, clientX, clientY) {
+  shapePaletteDragState.active = true;
+  shapePaletteDragState.shapeType = shapeType;
+  shapePaletteDragState.ghostEl = createShapePaletteGhost(shapeType);
+  draggedShapePaletteGhost = shapePaletteDragState.ghostEl;
+  updateShapePaletteGhostPosition(clientX, clientY);
+}
+
+function finishShapePaletteDrag(clientX, clientY) {
+  const shapeType = shapePaletteDragState.shapeType;
+  const ghostEl = shapePaletteDragState.ghostEl;
+  const dropPoint = getCanvasCoordsFromClient(clientX, clientY);
+
+  if (ghostEl) {
+    ghostEl.remove();
+  }
+
+  shapePaletteDragState.active = false;
+  shapePaletteDragState.shapeType = null;
+  shapePaletteDragState.ghostEl = null;
+  draggedShapePaletteGhost = null;
+
+  if (!dropPoint || !getActiveSpace()) return;
+
+  const shapeData = getDefaultCanvasShapeData(shapeType || "rectangle");
+  shapeData.x = dropPoint.x - shapeData.width / 2;
+  shapeData.y = dropPoint.y - shapeData.height / 2;
+
+  const shapeEl = createCanvasShapeElement(shapeData);
+  canvasShapesContainer.appendChild(shapeEl);
+  saveCurrentSpaceState();
+
+  if (shapePickerPanel) {
+    shapePickerPanel.classList.add("hidden");
+  }
+  if (addShapeBtn) {
+    addShapeBtn.setAttribute("aria-expanded", "false");
+  }
+}
+
 function setupCanvasInteractions() {
   if (!canvasViewport || !workspaceCanvas || !canvasResizeHandle) return;
 
+  ensureSelectionUi();
   updateCanvasTransform();
 
-  // Permite usar clic derecho + arrastre para panear sin abrir el menú contextual.
   canvasViewport.addEventListener("contextmenu", (event) => {
     event.preventDefault();
   });
@@ -671,53 +1797,41 @@ function setupCanvasInteractions() {
     if (!getActiveSpace()) return;
 
     event.preventDefault();
-
-    const rect = canvasViewport.getBoundingClientRect();
-    const mouseX = event.clientX - rect.left;
-    const mouseY = event.clientY - rect.top;
-
-    const worldX = (mouseX - canvasState.x) / canvasState.scale;
-    const worldY = (mouseY - canvasState.y) / canvasState.scale;
-
-    const zoomFactor = Math.exp(-event.deltaY * 0.0012);
-    const newScale = clamp(canvasState.scale * zoomFactor, canvasState.minScale, canvasState.maxScale);
-
-    canvasState.scale = newScale;
-    canvasState.x = mouseX - worldX * newScale;
-    canvasState.y = mouseY - worldY * newScale;
-    updateCanvasTransform();
-    saveCurrentSpaceState();
+    applyZoomAtClientPoint(event.clientX, event.clientY, Math.exp(-event.deltaY * 0.0012));
   }, { passive: false });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.code === "Space") {
-      canvasState.spacePressed = true;
-      canvasViewport.classList.add("panning");
-    }
-  });
-
-  document.addEventListener("keyup", (event) => {
-    if (event.code === "Space") {
-      canvasState.spacePressed = false;
-      if (!canvasState.panning) {
-        canvasViewport.classList.remove("panning");
-      }
-    }
-  });
-
   canvasViewport.addEventListener("mousedown", (event) => {
-    const interactiveTarget = event.target.closest("button, input, select, textarea, [contenteditable='true'], .note-item");
-    const allowLeftPan = event.button === 0 && (canvasState.spacePressed || !interactiveTarget);
-    const allowMiddlePan = event.button === 1;
-    const allowRightPan = event.button === 2;
+    if (!getActiveSpace()) return;
 
-    if (!allowLeftPan && !allowMiddlePan && !allowRightPan) return;
+    if (event.button === 2) {
+      event.preventDefault();
+      hideSelectionContextMenu();
+      canvasState.panning = true;
+      canvasState.panMoved = false;
+      canvasState.panStartX = event.clientX;
+      canvasState.panStartY = event.clientY;
+      canvasViewport.classList.add("panning");
+      return;
+    }
 
-    event.preventDefault();
-    canvasState.panning = true;
-    canvasState.panStartX = event.clientX;
-    canvasState.panStartY = event.clientY;
-    canvasViewport.classList.add("panning");
+    if (event.button === 0) {
+      const interactiveTarget = event.target.closest("button, input, select, textarea, [contenteditable='true']");
+      if (interactiveTarget) return;
+      if (getSelectableElementFromTarget(event.target)) return;
+      event.preventDefault();
+      hideSelectionContextMenu();
+      const start = getCanvasCoordsFromClient(event.clientX, event.clientY);
+      if (!start) return;
+
+      selectionState.active = true;
+      selectionState.startCanvasX = start.x;
+      selectionState.startCanvasY = start.y;
+      selectionState.currentCanvasX = start.x;
+      selectionState.currentCanvasY = start.y;
+      selectionState.startClientX = event.clientX;
+      selectionState.startClientY = event.clientY;
+      updateSelectionLasso(start.x, start.y, start.x, start.y);
+    }
   });
 
   canvasResizeHandle.addEventListener("mousedown", (event) => {
@@ -732,6 +1846,89 @@ function setupCanvasInteractions() {
   });
 
   window.addEventListener("mousemove", (event) => {
+    if (shapePaletteDragState.active) {
+      updateShapePaletteGhostPosition(event.clientX, event.clientY);
+      return;
+    }
+
+    if (selectionState.active) {
+      const point = getCanvasCoordsFromClient(event.clientX, event.clientY);
+      if (!point) return;
+      selectionState.currentCanvasX = point.x;
+      selectionState.currentCanvasY = point.y;
+      updateSelectionLasso(
+        selectionState.startCanvasX,
+        selectionState.startCanvasY,
+        selectionState.currentCanvasX,
+        selectionState.currentCanvasY
+      );
+      return;
+    }
+
+    if (groupedDragState.active) {
+      const dx = (event.clientX - groupedDragState.startClientX) / canvasState.scale;
+      const dy = (event.clientY - groupedDragState.startClientY) / canvasState.scale;
+
+      if (!groupedDragState.moved && Math.hypot(dx, dy) > 2) {
+        groupedDragState.moved = true;
+      }
+
+      groupedDragState.members.forEach((member) => {
+        setSelectableElementPosition(member.el, member.startX + dx, member.startY + dy);
+      });
+      updateSelectionBounds();
+      updateSpaceDropTargetHighlight(event.clientX, event.clientY);
+      return;
+    }
+
+    if (shapeResizeState.active && shapeResizeState.shapeEl) {
+      const dx = (event.clientX - shapeResizeState.startClientX) / canvasState.scale;
+      const dy = (event.clientY - shapeResizeState.startClientY) / canvasState.scale;
+      const direction = shapeResizeState.direction || "se";
+      const startX = shapeResizeState.startX;
+      const startY = shapeResizeState.startY;
+      const startWidth = shapeResizeState.startWidth;
+      const startHeight = shapeResizeState.startHeight;
+      const rightEdge = startX + startWidth;
+      const bottomEdge = startY + startHeight;
+      let nextX = startX;
+      let nextY = startY;
+      let nextWidth = startWidth;
+      let nextHeight = startHeight;
+
+      if (!shapeResizeState.moved && Math.hypot(dx, dy) > 2) {
+        shapeResizeState.moved = true;
+      }
+
+      if (direction.includes("e")) nextWidth = clamp(startWidth + dx, 120, Math.max(120, canvasState.width - startX));
+      if (direction.includes("s")) nextHeight = clamp(startHeight + dy, 120, Math.max(120, canvasState.height - startY));
+      if (direction.includes("w")) {
+        nextX = clamp(startX + dx, 0, rightEdge - 120);
+        nextWidth = rightEdge - nextX;
+      }
+      if (direction.includes("n")) {
+        nextY = clamp(startY + dy, 0, bottomEdge - 120);
+        nextHeight = bottomEdge - nextY;
+      }
+
+      applyCanvasShapeRect(shapeResizeState.shapeEl, nextX, nextY, nextWidth, nextHeight);
+      return;
+    }
+
+    if (shapeDragState.active && shapeDragState.shapeEl) {
+      const dx = (event.clientX - shapeDragState.startClientX) / canvasState.scale;
+      const dy = (event.clientY - shapeDragState.startClientY) / canvasState.scale;
+
+      if (!shapeDragState.moved && Math.hypot(dx, dy) > 2) {
+        shapeDragState.moved = true;
+      }
+
+      setCanvasShapePosition(shapeDragState.shapeEl, shapeDragState.startX + dx, shapeDragState.startY + dy);
+      updateSelectionBounds();
+      updateSpaceDropTargetHighlight(event.clientX, event.clientY);
+      return;
+    }
+
     if (imageResizeState.active && imageResizeState.imageEl) {
       const dx = (event.clientX - imageResizeState.startClientX) / canvasState.scale;
       const dy = (event.clientY - imageResizeState.startClientY) / canvasState.scale;
@@ -775,7 +1972,8 @@ function setupCanvasInteractions() {
       }
 
       setCanvasImagePosition(imageDragState.imageEl, imageDragState.startX + dx, imageDragState.startY + dy);
-      updateTrashHoverState(event.clientX, event.clientY);
+      updateSelectionBounds();
+      updateSpaceDropTargetHighlight(event.clientX, event.clientY);
       return;
     }
 
@@ -832,18 +2030,25 @@ function setupCanvasInteractions() {
       }
 
       setNotePosition(noteDragState.noteEl, noteDragState.startX + dx, noteDragState.startY + dy);
-      updateTrashHoverState(event.clientX, event.clientY);
+      updateSelectionBounds();
+      updateSpaceDropTargetHighlight(event.clientX, event.clientY);
       return;
     }
+
+    clearSpaceDropTargetHighlight();
 
     if (canvasState.panning) {
       const dx = event.clientX - canvasState.panStartX;
       const dy = event.clientY - canvasState.panStartY;
+      if (Math.hypot(dx, dy) > 1) {
+        canvasState.panMoved = true;
+      }
       canvasState.panStartX = event.clientX;
       canvasState.panStartY = event.clientY;
       canvasState.x += dx;
       canvasState.y += dy;
       updateCanvasTransform();
+      updateSelectionBounds();
       return;
     }
 
@@ -857,7 +2062,107 @@ function setupCanvasInteractions() {
   });
 
   window.addEventListener("mouseup", (event) => {
-    const droppedOnTrash = isPointerOverTrashButton(event.clientX, event.clientY);
+    if (shapePaletteDragState.active) {
+      finishShapePaletteDrag(event.clientX, event.clientY);
+      return;
+    }
+
+    if (selectionState.active && event.button === 0) {
+      hideSelectionLasso();
+      selectionState.active = false;
+
+      const dragDistance = Math.hypot(
+        event.clientX - selectionState.startClientX,
+        event.clientY - selectionState.startClientY
+      );
+
+      if (dragDistance <= 4) {
+        const clickedElement = getSelectableElementFromTarget(document.elementFromPoint(event.clientX, event.clientY));
+        if (clickedElement) {
+          const groupId = getElementGroupId(clickedElement);
+          if (groupId) {
+            setSelection(getGroupMembers(groupId));
+          } else {
+            setSelection([clickedElement]);
+          }
+        } else {
+          clearSelection();
+        }
+      } else {
+        selectElementsInLasso(
+          selectionState.startCanvasX,
+          selectionState.startCanvasY,
+          selectionState.currentCanvasX,
+          selectionState.currentCanvasY
+        );
+      }
+
+      return;
+    }
+
+    if (event.button === 0) {
+      const targetSpaceButton = getSpaceButtonAtClientPoint(event.clientX, event.clientY);
+      const targetSpaceId = targetSpaceButton?.dataset.spaceId;
+      if (moveDraggedElementsToSpace(targetSpaceId)) {
+        return;
+      }
+    }
+
+    if (groupedDragState.active) {
+      groupedDragState.members.forEach((member) => {
+        member.el.classList.remove("dragging");
+      });
+      if (groupedDragState.moved) {
+        saveCurrentSpaceState();
+      }
+      groupedDragState.active = false;
+      groupedDragState.members = [];
+      groupedDragState.moved = false;
+      updateSelectionBounds();
+      return;
+    }
+
+    if (event.button === 2) {
+      if (!canvasState.panMoved) {
+        hideSelectionContextMenu();
+
+        const clickedElement = getSelectableElementFromTarget(document.elementFromPoint(event.clientX, event.clientY));
+        const clickedAlreadySelected = clickedElement && selectionState.selectedElements.includes(clickedElement);
+
+        if (clickedElement && !clickedAlreadySelected) {
+          const groupId = getElementGroupId(clickedElement);
+          if (groupId) {
+            setSelection(getGroupMembers(groupId));
+          } else {
+            setSelection([clickedElement]);
+          }
+        }
+
+        if (selectionState.selectedElements.length) {
+          showSelectionContextMenu(event.clientX, event.clientY);
+        }
+      }
+    }
+
+    if (shapeResizeState.active && shapeResizeState.shapeEl && shapeResizeState.moved) {
+      saveCurrentSpaceState();
+    }
+    if (shapeResizeState.shapeEl) {
+      shapeResizeState.shapeEl.style.cursor = "grab";
+    }
+    shapeResizeState.active = false;
+    shapeResizeState.shapeEl = null;
+    shapeResizeState.direction = null;
+
+    if (shapeDragState.active && shapeDragState.shapeEl) {
+      shapeDragState.shapeEl.classList.remove("dragging");
+      if (shapeDragState.moved) {
+        saveCurrentSpaceState();
+      }
+    }
+    shapeDragState.active = false;
+    shapeDragState.shapeEl = null;
+    draggedCanvasShapeElement = null;
 
     if (imageResizeState.active && imageResizeState.imageEl && imageResizeState.moved) {
       saveCurrentSpaceState();
@@ -870,12 +2175,8 @@ function setupCanvasInteractions() {
     imageResizeState.direction = null;
 
     if (imageDragState.active && imageDragState.imageEl) {
-      if (droppedOnTrash) {
-        imageDragState.imageEl.remove();
-        saveCurrentSpaceState();
-      }
       imageDragState.imageEl.classList.remove("dragging");
-      if (imageDragState.moved && !droppedOnTrash) {
+      if (imageDragState.moved) {
         saveCurrentSpaceState();
       }
     }
@@ -898,15 +2199,8 @@ function setupCanvasInteractions() {
     noteResizeState.direction = null;
 
     if (noteDragState.active && noteDragState.noteEl) {
-      if (droppedOnTrash) {
-        if (currentEditingNoteElement === noteDragState.noteEl) {
-          currentEditingNoteElement = null;
-        }
-        noteDragState.noteEl.remove();
-        saveCurrentSpaceState();
-      }
       noteDragState.noteEl.classList.remove("dragging");
-      if (noteDragState.moved && !droppedOnTrash) {
+      if (noteDragState.moved) {
         saveNotes();
       }
     }
@@ -915,18 +2209,22 @@ function setupCanvasInteractions() {
     draggedNoteElement = null;
 
     canvasState.panning = false;
+    canvasState.panMoved = false;
     canvasState.resizing = false;
-    if (!canvasState.spacePressed) {
-      canvasViewport.classList.remove("panning");
-    }
-
-    if (canvasTrashBtn) {
-      canvasTrashBtn.classList.remove("active-drop");
-    }
+    canvasViewport.classList.remove("panning");
 
     if (shouldPersistCanvasState) {
       saveCurrentSpaceState();
     }
+
+    clearSpaceDropTargetHighlight();
+    updateSelectionBounds();
+  });
+
+  document.addEventListener("mousedown", (event) => {
+    if (!selectionState.contextMenuEl || selectionState.contextMenuEl.classList.contains("hidden")) return;
+    if (selectionState.contextMenuEl.contains(event.target)) return;
+    hideSelectionContextMenu();
   });
 }
 
@@ -1074,6 +2372,12 @@ function bringCanvasImageToFront(imageEl) {
   imageEl.style.zIndex = String(highestNoteZIndex);
 }
 
+function bringCanvasShapeToFront(shapeEl) {
+  highestNoteZIndex += 1;
+  shapeEl.shapeData.zIndex = highestNoteZIndex;
+  shapeEl.style.zIndex = String(highestNoteZIndex);
+}
+
 function setCanvasImagePosition(imageEl, x, y) {
   const imageWidth = Number.isFinite(imageEl.imageData.width) ? imageEl.imageData.width : 280;
   const imageHeight = Number.isFinite(imageEl.imageData.height) ? imageEl.imageData.height : 220;
@@ -1084,6 +2388,29 @@ function setCanvasImagePosition(imageEl, x, y) {
   imageEl.imageData.y = clampedY;
   imageEl.style.left = `${clampedX}px`;
   imageEl.style.top = `${clampedY}px`;
+}
+
+function setCanvasShapePosition(shapeEl, x, y) {
+  const shapeWidth = Number.isFinite(shapeEl.shapeData.width) ? shapeEl.shapeData.width : 220;
+  const shapeHeight = Number.isFinite(shapeEl.shapeData.height) ? shapeEl.shapeData.height : 132;
+  const clampedX = clamp(Number.isFinite(x) ? x : 24, 0, Math.max(0, canvasState.width - shapeWidth));
+  const clampedY = clamp(Number.isFinite(y) ? y : 24, 0, Math.max(0, canvasState.height - shapeHeight));
+
+  shapeEl.shapeData.x = clampedX;
+  shapeEl.shapeData.y = clampedY;
+  shapeEl.style.left = `${clampedX}px`;
+  shapeEl.style.top = `${clampedY}px`;
+}
+
+function applyCanvasShapeRect(shapeEl, x, y, width, height) {
+  shapeEl.shapeData.x = x;
+  shapeEl.shapeData.y = y;
+  shapeEl.shapeData.width = width;
+  shapeEl.shapeData.height = height;
+  shapeEl.style.left = `${x}px`;
+  shapeEl.style.top = `${y}px`;
+  shapeEl.style.width = `${width}px`;
+  shapeEl.style.height = `${height}px`;
 }
 
 function applyCanvasImageRect(imageEl, x, y, width, height) {
@@ -1109,6 +2436,13 @@ function createCanvasImageElement(imageData) {
     zIndex: Number.isFinite(imageData.zIndex) ? imageData.zIndex : null
   };
 
+  if (imageData.isGrouped === true && typeof imageData.groupId === "string" && imageData.groupId.trim()) {
+    imageEl.imageData.groupId = imageData.groupId.trim();
+    imageEl.imageData.isGrouped = true;
+    imageEl.dataset.groupId = imageEl.imageData.groupId;
+    imageEl.dataset.isGrouped = "true";
+  }
+
   if (Number.isFinite(imageEl.imageData.zIndex)) {
     highestNoteZIndex = Math.max(highestNoteZIndex, imageEl.imageData.zIndex);
     imageEl.style.zIndex = String(imageEl.imageData.zIndex);
@@ -1124,10 +2458,12 @@ function createCanvasImageElement(imageData) {
   imageEl.addEventListener("mousedown", (event) => {
     if (event.button !== 0) return;
     if (canvasState.spacePressed) return;
-    const resizeDirection = getResizeDirection(imageEl, event);
 
     event.preventDefault();
     event.stopPropagation();
+    if (startGroupedDrag(imageEl, event.clientX, event.clientY)) return;
+
+    const resizeDirection = getResizeDirection(imageEl, event);
     bringCanvasImageToFront(imageEl);
 
     if (resizeDirection) {
@@ -1182,6 +2518,276 @@ function createCanvasImageElement(imageData) {
   return imageEl;
 }
 
+function positionShapeEditControls(shapeEl, controlsEl) {
+  if (!shapeEl || !controlsEl) return;
+
+  const controlsHeight = Math.max(52, controlsEl.offsetHeight || 64);
+  const shapeY = Number.isFinite(shapeEl.shapeData?.y) ? shapeEl.shapeData.y : 0;
+  const shapeHeight = Number.isFinite(shapeEl.shapeData?.height) ? shapeEl.shapeData.height : shapeEl.offsetHeight;
+  const spaceAbove = shapeY;
+  const spaceBelow = Math.max(0, canvasState.height - (shapeY + shapeHeight));
+
+  controlsEl.style.bottom = "auto";
+
+  if (spaceAbove >= controlsHeight + 10) {
+    controlsEl.style.left = "8px";
+    controlsEl.style.right = "8px";
+    controlsEl.style.top = `-${controlsHeight + 8}px`;
+    return;
+  }
+
+  if (spaceBelow >= controlsHeight + 10) {
+    controlsEl.style.left = "8px";
+    controlsEl.style.right = "8px";
+    controlsEl.style.top = `${shapeHeight + 8}px`;
+    return;
+  }
+
+  controlsEl.style.left = `${(Number.isFinite(shapeEl.shapeData?.width) ? shapeEl.shapeData.width : shapeEl.offsetWidth) + 8}px`;
+  controlsEl.style.right = "auto";
+  controlsEl.style.top = "0px";
+}
+
+function finishShapeLabelEdit(shapeEl, labelEl, controlsEl, { restorePrevious = false } = {}) {
+  if (!shapeEl || !labelEl) return;
+
+  const previousLabelHtml = labelEl.dataset.previousLabelHtml || "";
+  const nextLabelHtml = restorePrevious ? previousLabelHtml : (labelEl.innerHTML || "").trim();
+
+  shapeEl.classList.remove("is-editing");
+  labelEl.contentEditable = "false";
+  labelEl.innerHTML = nextLabelHtml;
+  shapeEl.shapeData.label = nextLabelHtml;
+  if (controlsEl) {
+    controlsEl.classList.add("hidden");
+    controlsEl.style.left = "8px";
+    controlsEl.style.right = "8px";
+    controlsEl.style.top = "-78px";
+  }
+
+  if (currentEditingShapeElement === shapeEl) {
+    currentEditingShapeElement = null;
+    currentEditingShapeLabel = null;
+    currentEditingShapeControls = null;
+  }
+
+  saveCurrentSpaceState();
+}
+
+function enterShapeLabelEdit(shapeEl, labelEl, controlsEl) {
+  if (!shapeEl || !labelEl) return;
+
+  if (currentEditingShapeElement && currentEditingShapeElement !== shapeEl) {
+    finishShapeLabelEdit(currentEditingShapeElement, currentEditingShapeLabel, currentEditingShapeControls);
+  }
+
+  shapeEl.classList.add("is-editing");
+  labelEl.dataset.previousLabelHtml = labelEl.innerHTML || "";
+  labelEl.contentEditable = "true";
+  if (controlsEl) {
+    controlsEl.classList.remove("hidden");
+    requestAnimationFrame(() => positionShapeEditControls(shapeEl, controlsEl));
+  }
+
+  currentEditingShapeElement = shapeEl;
+  currentEditingShapeLabel = labelEl;
+  currentEditingShapeControls = controlsEl || null;
+
+  labelEl.focus();
+
+  const selection = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(labelEl);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function createCanvasShapeElement(shapeData) {
+  const template = getShapeTemplate(shapeData.type);
+  const shapeEl = document.createElement("div");
+  shapeEl.className = `canvas-shape-item canvas-shape-type-${shapeData.type || "rectangle"}`;
+  shapeEl.shapeData = {
+    ...shapeData,
+    type: shapeData.type || "rectangle",
+    label: typeof shapeData.label === "string" ? shapeData.label.trim() : "",
+    x: Number.isFinite(shapeData.x) ? shapeData.x : 24,
+    y: Number.isFinite(shapeData.y) ? shapeData.y : 24,
+    width: Number.isFinite(shapeData.width) ? shapeData.width : template.width,
+    height: Number.isFinite(shapeData.height) ? shapeData.height : template.height,
+    zIndex: Number.isFinite(shapeData.zIndex) ? shapeData.zIndex : null
+  };
+
+  if (shapeData.isGrouped === true && typeof shapeData.groupId === "string" && shapeData.groupId.trim()) {
+    shapeEl.shapeData.groupId = shapeData.groupId.trim();
+    shapeEl.shapeData.isGrouped = true;
+    shapeEl.dataset.groupId = shapeEl.shapeData.groupId;
+    shapeEl.dataset.isGrouped = "true";
+  }
+
+  if (Number.isFinite(shapeEl.shapeData.zIndex)) {
+    highestNoteZIndex = Math.max(highestNoteZIndex, shapeEl.shapeData.zIndex);
+    shapeEl.style.zIndex = String(shapeEl.shapeData.zIndex);
+  }
+
+  const shapeSvg = createShapeSVG(shapeData.type || "rectangle");
+  shapeEl.appendChild(shapeSvg);
+
+  const shapeSurface = document.createElement("div");
+  shapeSurface.className = "canvas-shape-surface";
+
+  const shapeLabel = document.createElement("div");
+  shapeLabel.className = "canvas-shape-label";
+  shapeLabel.innerHTML = shapeEl.shapeData.label || "";
+  shapeSurface.appendChild(shapeLabel);
+  shapeEl.appendChild(shapeSurface);
+
+  const shapeEditControls = document.createElement("div");
+  shapeEditControls.className = "format-toolbar note-edit-controls shape-edit-controls hidden";
+  shapeEditControls.innerHTML = `
+    <button type="button" class="format-btn" data-command="bold" title="Negrita"><b>B</b></button>
+    <button type="button" class="format-btn" data-command="italic" title="Cursiva"><i>I</i></button>
+    <button type="button" class="format-btn" data-command="underline" title="Subrayado"><u>U</u></button>
+    <button type="button" class="format-btn" data-command="strikeThrough" title="Tachado"><s>S</s></button>
+    <button type="button" class="format-btn" data-command="insertUnorderedList" title="Viñeta">&#8226;</button>
+    <div class="toolbar-spacer"></div>
+    <select class="font-family-select format-select" title="Tipo de letra">
+      <option value="Inika">Inika</option>
+      <option value="Arial">Arial</option>
+      <option value="Georgia">Georgia</option>
+      <option value="'Courier New'">Courier New</option>
+      <option value="Verdana">Verdana</option>
+      <option value="'Times New Roman'">Times New Roman</option>
+      <option value="'Trebuchet MS'">Trebuchet MS</option>
+      <option value="Impact">Impact</option>
+      <option value="'Comic Sans MS'">Comic Sans</option>
+      <option value="Tahoma">Tahoma</option>
+      <option value="Garamond">Garamond</option>
+    </select>
+    <select class="font-size-select format-select" title="Tamaño">
+      <option value="8px">8</option>
+      <option value="10px">10</option>
+      <option value="12px">12</option>
+      <option value="14px" selected>14</option>
+      <option value="16px">16</option>
+      <option value="18px">18</option>
+      <option value="22px">22</option>
+      <option value="28px">28</option>
+      <option value="36px">36</option>
+      <option value="48px">48</option>
+      <option value="72px">72</option>
+    </select>
+  `;
+  setupFormatToolbar(shapeEditControls, shapeLabel);
+  shapeEl.appendChild(shapeEditControls);
+
+  shapeEl.addEventListener("dblclick", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    enterShapeLabelEdit(shapeEl, shapeLabel, shapeEditControls);
+  });
+
+  shapeLabel.addEventListener("blur", (event) => {
+    if (shapeLabel.contentEditable !== "true") return;
+
+    const nextFocusTarget = event.relatedTarget;
+    if (nextFocusTarget && (shapeEl.contains(nextFocusTarget) || shapeEditControls.contains(nextFocusTarget))) {
+      return;
+    }
+
+    // Let focus settle so toolbar interactions (especially selects) do not close edit mode.
+    setTimeout(() => {
+      if (!shapeEl.classList.contains("is-editing")) return;
+      const activeEl = document.activeElement;
+      if (activeEl && (shapeEl.contains(activeEl) || shapeEditControls.contains(activeEl))) {
+        return;
+      }
+      finishShapeLabelEdit(shapeEl, shapeLabel, shapeEditControls);
+    }, 0);
+  });
+
+  shapeLabel.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      shapeLabel.blur();
+    }
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finishShapeLabelEdit(shapeEl, shapeLabel, shapeEditControls, { restorePrevious: true });
+      shapeLabel.blur();
+    }
+  });
+
+  shapeEl.addEventListener("mousedown", (event) => {
+    if (event.button !== 0) return;
+    if (canvasState.spacePressed) return;
+    if (event.detail > 1) return;
+
+    const editableTarget = event.target.closest("[contenteditable='true']");
+    if (editableTarget) return;
+    const toolbarTarget = event.target.closest("button, input, select, textarea, .shape-edit-controls");
+    if (toolbarTarget) return;
+
+    const resizeDirection = getResizeDirection(shapeEl, event);
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (startGroupedDrag(shapeEl, event.clientX, event.clientY)) return;
+
+    bringCanvasShapeToFront(shapeEl);
+
+    if (resizeDirection) {
+      shapeResizeState.active = true;
+      shapeResizeState.shapeEl = shapeEl;
+      shapeResizeState.startClientX = event.clientX;
+      shapeResizeState.startClientY = event.clientY;
+      shapeResizeState.startX = shapeEl.shapeData.x || 0;
+      shapeResizeState.startY = shapeEl.shapeData.y || 0;
+      shapeResizeState.startWidth = shapeEl.shapeData.width || template.width;
+      shapeResizeState.startHeight = shapeEl.shapeData.height || template.height;
+      shapeResizeState.direction = resizeDirection;
+      shapeResizeState.moved = false;
+      shapeEl.style.cursor = getResizeCursor(resizeDirection);
+      return;
+    }
+
+    shapeDragState.active = true;
+    shapeDragState.shapeEl = shapeEl;
+    shapeDragState.startClientX = event.clientX;
+    shapeDragState.startClientY = event.clientY;
+    shapeDragState.startX = shapeEl.shapeData.x || 0;
+    shapeDragState.startY = shapeEl.shapeData.y || 0;
+    shapeDragState.moved = false;
+    draggedCanvasShapeElement = shapeEl;
+    shapeEl.classList.add("dragging");
+  });
+
+  shapeEl.addEventListener("mousemove", (event) => {
+    if (shapeResizeState.active || shapeDragState.active || shapeEl.classList.contains("is-editing")) return;
+    const resizeDirection = getResizeDirection(shapeEl, event);
+    shapeEl.style.cursor = resizeDirection ? getResizeCursor(resizeDirection) : "grab";
+  });
+
+  shapeEl.addEventListener("mouseleave", () => {
+    if (shapeResizeState.active || shapeDragState.active || shapeEl.classList.contains("is-editing")) return;
+    shapeEl.style.cursor = "grab";
+  });
+
+  applyCanvasShapeRect(
+    shapeEl,
+    shapeEl.shapeData.x,
+    shapeEl.shapeData.y,
+    shapeEl.shapeData.width,
+    shapeEl.shapeData.height
+  );
+
+  if (!Number.isFinite(shapeEl.shapeData.zIndex)) {
+    bringCanvasShapeToFront(shapeEl);
+  }
+
+  return shapeEl;
+}
+
 function setupFreeNoteDrag(noteDiv) {
   if (!noteDiv) return;
 
@@ -1216,6 +2822,7 @@ function setupFreeNoteDrag(noteDiv) {
 
     event.preventDefault();
     event.stopPropagation();
+    if (startGroupedDrag(noteDiv, event.clientX, event.clientY)) return;
 
     bringNoteToFront(noteDiv);
     noteDragState.active = true;
@@ -1476,6 +3083,27 @@ if (emptyAddSpaceBtn) {
   });
 }
 
+if (canvasZoomInBtn) {
+  canvasZoomInBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    applyZoomAtViewportCenter(1.16);
+  });
+}
+
+if (canvasZoomOutBtn) {
+  canvasZoomOutBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    applyZoomAtViewportCenter(1 / 1.16);
+  });
+}
+
+document.addEventListener("mousedown", (event) => {
+  if (!spacesList) return;
+  if (event.target.closest(".space-actions-menu")) return;
+  if (event.target.closest(".space-list-row")) return;
+  closeAllSpaceActionMenus();
+});
+
 // Add note popup handlers
 if (closeAddNotePopupBtn) {
   closeAddNotePopupBtn.addEventListener("click", () => {
@@ -1575,12 +3203,73 @@ if (addImageBtn && canvasImageInput) {
   });
 }
 
+if (addShapeBtn && shapePickerPanel) {
+  initializeShapePickerPreviews();
+
+  const setShapePickerOpen = (isOpen) => {
+    shapePickerPanel.classList.toggle("hidden", !isOpen);
+    addShapeBtn.setAttribute("aria-expanded", String(isOpen));
+
+    if (!isOpen) {
+      if (shapePickerSearchInput) {
+        shapePickerSearchInput.value = "";
+      }
+      filterShapePickerOptions("");
+    }
+  };
+
+  addShapeBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!getActiveSpace()) return;
+    const willOpen = shapePickerPanel.classList.contains("hidden");
+    setShapePickerOpen(willOpen);
+    if (willOpen && shapePickerSearchInput) {
+      shapePickerSearchInput.focus();
+    }
+  });
+
+  shapePickerPanel.addEventListener("mousedown", (event) => {
+    event.stopPropagation();
+  });
+
+  if (shapePickerSearchInput) {
+    shapePickerSearchInput.addEventListener("input", (event) => {
+      filterShapePickerOptions(event.target.value || "");
+    });
+  }
+
+  shapeOptions.forEach((option) => {
+    option.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!getActiveSpace()) return;
+      startShapePaletteDrag(option.dataset.shapeType || "rectangle", event.clientX, event.clientY);
+    });
+  });
+
+  document.addEventListener("mousedown", (event) => {
+    if (shapePickerPanel.classList.contains("hidden")) return;
+    if (shapePickerPanel.contains(event.target)) return;
+    if (addShapeBtn.contains(event.target)) return;
+    setShapePickerOpen(false);
+  });
+}
+
 document.addEventListener("mousedown", (event) => {
   if (!currentEditingNoteElement) return;
   if (noteDragState.active || noteResizeState.active) return;
 
   if (!currentEditingNoteElement.contains(event.target)) {
     exitInlineEditMode(currentEditingNoteElement, true);
+  }
+}, true);
+
+document.addEventListener("mousedown", (event) => {
+  if (!currentEditingShapeElement || !currentEditingShapeLabel) return;
+  if (shapeDragState.active || shapeResizeState.active || groupedDragState.active) return;
+
+  if (!currentEditingShapeElement.contains(event.target)) {
+    finishShapeLabelEdit(currentEditingShapeElement, currentEditingShapeLabel, currentEditingShapeControls);
   }
 }, true);
 
@@ -1595,6 +3284,13 @@ function createNoteElement(noteData) {
     height: Number.isFinite(noteData.height) ? noteData.height : 260,
     zIndex: Number.isFinite(noteData.zIndex) ? noteData.zIndex : null
   };
+
+  if (noteData.isGrouped === true && typeof noteData.groupId === "string" && noteData.groupId.trim()) {
+    noteDiv.noteData.groupId = noteData.groupId.trim();
+    noteDiv.noteData.isGrouped = true;
+    noteDiv.dataset.groupId = noteDiv.noteData.groupId;
+    noteDiv.dataset.isGrouped = "true";
+  }
 
   if (Number.isFinite(noteDiv.noteData.zIndex)) {
     highestNoteZIndex = Math.max(highestNoteZIndex, noteDiv.noteData.zIndex);
@@ -1634,14 +3330,25 @@ function createNoteElement(noteData) {
       <option value="Georgia">Georgia</option>
       <option value="'Courier New'">Courier New</option>
       <option value="Verdana">Verdana</option>
+      <option value="'Times New Roman'">Times New Roman</option>
+      <option value="'Trebuchet MS'">Trebuchet MS</option>
+      <option value="Impact">Impact</option>
+      <option value="'Comic Sans MS'">Comic Sans</option>
+      <option value="Tahoma">Tahoma</option>
+      <option value="Garamond">Garamond</option>
     </select>
     <select class="font-size-select format-select" title="Tamaño">
+      <option value="8px">8</option>
       <option value="10px">10</option>
       <option value="12px">12</option>
       <option value="14px" selected>14</option>
       <option value="16px">16</option>
       <option value="18px">18</option>
       <option value="22px">22</option>
+      <option value="28px">28</option>
+      <option value="36px">36</option>
+      <option value="48px">48</option>
+      <option value="72px">72</option>
     </select>
   `;
 
@@ -1679,7 +3386,7 @@ function createNoteElement(noteData) {
     favoriteBtn.classList.add("active");
   }
   const favoriteImg = document.createElement("img");
-  favoriteImg.src = "styles/images/bookmark.png";
+  favoriteImg.src = "styles/images/icons/bookmark.png";
   favoriteImg.alt = "Favorito";
   favoriteBtn.appendChild(favoriteImg);
   favoriteBtn.addEventListener("click", (e) => {

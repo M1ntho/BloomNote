@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "@electron-forge/cli": "^7.11.1",
     "electron": "^40.2.1"
   },
   "eslintConfig": {
@@ -13,10 +14,10 @@
   "main": "scripts/main.js",
   "scripts": {
     "dev": "electron .",
+    "package": "electron-forge package",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "license": "ISC",
   "type": "commonjs"
-  
 }

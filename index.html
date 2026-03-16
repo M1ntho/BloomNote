@@ -39,8 +39,8 @@
           <div class="settings-popup-content">
             <div class="settings-popup-header">
               <div class="popup-left-buttons">
-                <button id="delete-popup-note-btn" class="delete-popup-note-btn" aria-label="Eliminar nota"><img src="styles/images/delete.png" alt="Eliminar"></button>
-                <button id="favorite-popup-note-btn" class="favorite-note-btn" aria-label="Agregar a favoritos"><img src="styles/images/bookmark.png" alt="Favorito"></button>
+                <button id="delete-popup-note-btn" class="delete-popup-note-btn" aria-label="Eliminar nota"><img src="styles/images/icons/delete.png" alt="Eliminar"></button>
+                <button id="favorite-popup-note-btn" class="favorite-note-btn" aria-label="Agregar a favoritos"><img src="styles/images/icons/bookmark.png" alt="Favorito"></button>
               </div>
               <button id="close-note-popup-btn" class="close-popup-btn">&times;</button>
             </div>
@@ -61,14 +61,25 @@
                   <option value="Georgia">Georgia</option>
                   <option value="'Courier New'">Courier New</option>
                   <option value="Verdana">Verdana</option>
+                  <option value="'Times New Roman'">Times New Roman</option>
+                  <option value="'Trebuchet MS'">Trebuchet MS</option>
+                  <option value="Impact">Impact</option>
+                  <option value="'Comic Sans MS'">Comic Sans</option>
+                  <option value="Tahoma">Tahoma</option>
+                  <option value="Garamond">Garamond</option>
                 </select>
                 <select class="font-size-select format-select" title="Tamaño">
+                  <option value="8px">8</option>
                   <option value="10px">10</option>
                   <option value="12px">12</option>
                   <option value="14px" selected>14</option>
                   <option value="16px">16</option>
                   <option value="18px">18</option>
                   <option value="22px">22</option>
+                  <option value="28px">28</option>
+                  <option value="36px">36</option>
+                  <option value="48px">48</option>
+                  <option value="72px">72</option>
                 </select>
               </div>
               <div id="note-popup-content" class="note-popup-content hidden" contenteditable="true" aria-label="Contenido de la nota"></div>
@@ -105,14 +116,25 @@
                   <option value="Georgia">Georgia</option>
                   <option value="'Courier New'">Courier New</option>
                   <option value="Verdana">Verdana</option>
+                  <option value="'Times New Roman'">Times New Roman</option>
+                  <option value="'Trebuchet MS'">Trebuchet MS</option>
+                  <option value="Impact">Impact</option>
+                  <option value="'Comic Sans MS'">Comic Sans</option>
+                  <option value="Tahoma">Tahoma</option>
+                  <option value="Garamond">Garamond</option>
                 </select>
                 <select class="font-size-select format-select" title="Tamaño">
+                  <option value="8px">8</option>
                   <option value="10px">10</option>
                   <option value="12px">12</option>
                   <option value="14px" selected>14</option>
                   <option value="16px">16</option>
                   <option value="18px">18</option>
                   <option value="22px">22</option>
+                  <option value="28px">28</option>
+                  <option value="36px">36</option>
+                  <option value="48px">48</option>
+                  <option value="72px">72</option>
                 </select>
               </div>
               <div id="add-note-textarea" class="note-popup-content format-editor" contenteditable="true" data-placeholder="Escribe tu nota aquí..." aria-label="Contenido de la nota"></div>
@@ -137,6 +159,7 @@
           <div id="canvas-viewport" class="canvas-viewport hidden" aria-label="Lienzo principal">
             <div id="workspace-canvas" class="workspace-canvas">
               <div class="canvas-grid"></div>
+              <div id="canvas-shapes-container" class="canvas-shapes-container"></div>
               <div id="canvas-images-container" class="canvas-images-container"></div>
               <div id="notes-container" class="notes-container"></div>
               <div id="canvas-resize-handle" class="canvas-resize-handle" aria-label="Redimensionar lienzo" title="Arrastra para redimensionar"></div>
@@ -148,16 +171,90 @@
               <span class="add-note-label">añadir nota</span>
             </button>
             <button id="add-image-btn" class="add-image-btn" aria-label="Añadir imagen">
-              <img class="add-image-icon" src="styles/images/Paperclip.png" alt="" aria-hidden="true">
+              <img class="add-image-icon" src="styles/images/icons/Paperclip.png" alt="" aria-hidden="true">
             </button>
+            <div class="shape-picker">
+              <button id="add-shape-btn" class="add-shape-btn" aria-label="Añadir forma" aria-expanded="false" aria-controls="shape-picker-panel">
+                <span class="shape-picker-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" focusable="false">
+                    <rect x="4" y="4" width="16" height="16" rx="1" ry="1"></rect>
+                  </svg>
+                </span>
+              </button>
+              <div id="shape-picker-panel" class="shape-picker-panel hidden" role="dialog" aria-label="Añadir forma al lienzo">
+                <div class="shape-picker-panel-header">Formas</div>
+                <div class="shape-picker-search">
+                  <input id="shape-picker-search-input" class="shape-picker-search-input" type="text" placeholder="Buscar forma..." aria-label="Buscar forma" />
+                </div>
+                <div class="shape-picker-groups">
+                  <section class="shape-picker-group" data-group-name="basicas">
+                    <div class="shape-picker-group-label">Basicas</div>
+                    <div class="shape-picker-grid">
+                      <button type="button" class="shape-option" data-shape-type="rectangle" data-shape-search="rectangulo proceso caja" aria-label="Rectangulo" title="Rectangulo">
+                        <span class="shape-option-preview shape-preview-rectangle" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="rounded" data-shape-search="redondeado terminador inicio fin" aria-label="Terminador" title="Terminador">
+                        <span class="shape-option-preview shape-preview-rounded" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="circle" data-shape-search="circulo conector" aria-label="Circulo" title="Circulo">
+                        <span class="shape-option-preview shape-preview-circle" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="ellipse" data-shape-search="elipse ovalo" aria-label="Elipse" title="Elipse">
+                        <span class="shape-option-preview shape-preview-ellipse" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="diamond" data-shape-search="diamante decision" aria-label="Decision" title="Decision">
+                        <span class="shape-option-preview shape-preview-diamond" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="triangle" data-shape-search="triangulo" aria-label="Triangulo" title="Triangulo">
+                        <span class="shape-option-preview shape-preview-triangle" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="right-triangle" data-shape-search="triangulo recto" aria-label="Triangulo recto" title="Triangulo recto">
+                        <span class="shape-option-preview shape-preview-right-triangle" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="pentagon" data-shape-search="pentagono" aria-label="Pentagono" title="Pentagono">
+                        <span class="shape-option-preview shape-preview-pentagon" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </section>
+                  <section class="shape-picker-group" data-group-name="diagramas">
+                    <div class="shape-picker-group-label">Diagramas</div>
+                    <div class="shape-picker-grid">
+                      <button type="button" class="shape-option" data-shape-type="parallelogram" data-shape-search="paralelogramo entrada salida datos" aria-label="Entrada o salida" title="Entrada o salida">
+                        <span class="shape-option-preview shape-preview-parallelogram" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="trapezoid" data-shape-search="trapecio" aria-label="Trapecio" title="Trapecio">
+                        <span class="shape-option-preview shape-preview-trapezoid" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="hexagon" data-shape-search="hexagono preparacion" aria-label="Preparacion" title="Preparacion">
+                        <span class="shape-option-preview shape-preview-hexagon" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="octagon" data-shape-search="octagono" aria-label="Octagono" title="Octagono">
+                        <span class="shape-option-preview shape-preview-octagon" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="delay" data-shape-search="delay demora espera" aria-label="Delay" title="Delay">
+                        <span class="shape-option-preview shape-preview-delay" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="arrow-right" data-shape-search="flecha derecha" aria-label="Flecha derecha" title="Flecha derecha">
+                        <span class="shape-option-preview shape-preview-arrow-right" aria-hidden="true"></span>
+                      </button>
+                      <button type="button" class="shape-option" data-shape-type="callout" data-shape-search="llamada comentario globo" aria-label="Llamada" title="Llamada">
+                        <span class="shape-option-preview shape-preview-callout" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </section>
+                  <div id="shape-picker-empty" class="shape-picker-empty hidden">No hay formas que coincidan.</div>
+                </div>
+              </div>
+            </div>
             <input id="canvas-image-input" class="hidden" type="file" accept="image/*" title="Seleccionar imagen para el lienzo" aria-label="Seleccionar imagen para el lienzo" />
           </div>
-          <button id="canvas-trash-btn" class="canvas-trash-btn hidden" aria-label="Eliminar al arrastrar">
-            <img src="styles/images/delete.png" alt="" aria-hidden="true">
-          </button>
           <button id="canvas-theme-btn" class="canvas-theme-btn hidden" aria-label="Cambiar tema del espacio">
             <span class="theme-brush-icon" aria-hidden="true">🖌</span>
           </button>
+          <div id="canvas-zoom-controls" class="canvas-zoom-controls hidden" aria-label="Controles de zoom">
+            <button id="canvas-zoom-in-btn" class="canvas-zoom-btn" type="button" aria-label="Acercar">+</button>
+            <button id="canvas-zoom-out-btn" class="canvas-zoom-btn" type="button" aria-label="Alejar">-</button>
+          </div>
           <div id="canvas-theme-panel" class="canvas-theme-panel hidden" role="dialog" aria-label="Seleccionar tema del espacio">
             <div class="theme-options" role="radiogroup" aria-label="Seleccionar estilo del espacio">
               <button type="button" class="theme-option" data-theme="green" aria-label="Verde"></button>

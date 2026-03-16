@@ -1,5 +1,11 @@
 @import url("style.css");
 
+:root {
+  --dominant-theme-color: #669bbc;
+  --dominant-theme-color-strong: #4f86a7;
+  --dominant-theme-surface: #edf4f8;
+}
+
 body {
   background: #84b3cf;
 }
@@ -143,11 +149,11 @@ body {
 }
 
 #minimize-btn {
-  background-image: url("../images/-_simbol_main_blue.png");
+  background-image: url("../images/window-controls/-_simbol_main_blue.png");
 }
 
 #close-btn {
-  background-image: url("../images/x_simbol_main_blue.png");
+  background-image: url("../images/window-controls/x_simbol_main_blue.png");
 }
 
 .favorite-note-item-btn:hover {
